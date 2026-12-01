@@ -1,7 +1,7 @@
 import { buildSequence, buildSystem, copyActuator, parseDefinition } from '../definition/build';
 import { axisVector } from '../math/axis';
 import { serializeDefinition } from '../definition/serialize';
-import type { ActuatorDef, MechanismDefinition } from '../definition/schema';
+import type { ActuatorDef, MechanismDefinition, PoseDef } from '../definition/schema';
 import { Joint } from '../elements/Joint';
 import { Executor } from '../solver/Executor';
 import { operationJointIds } from '../solver/operations';
@@ -55,6 +55,8 @@ export class Mechanism {
   description = '';
   actuators: ActuatorDef[] = [];
   sequence: Instruction[] = [];
+  /** Saved poses (actuator values), kept with the definition. */
+  poses: PoseDef[] = [];
 
   private driveValues = new Map<string, number>();
   private definitionSnapshot: SystemSnapshot | null = null;
@@ -77,12 +79,14 @@ export class Mechanism {
     this.description = def.description;
     this.actuators = def.actuators.map(copyActuator);
     this.sequence = buildSequence(def.sequence);
+    this.poses = (def.poses ?? []).map(p => ({ name: p.name, values: { ...p.values } }));
     this.driveValues.clear();
     this.definitionSnapshot = null;
   }
 
   toDefinition(): MechanismDefinition {
-    return serializeDefinition(this, this.system, this.actuators, this.sequence);
+    const def = serializeDefinition(this, this.system, this.actuators, this.sequence);
+    return this.poses.length ? { ...def, poses: this.poses.map(p => ({ name: p.name, values: { ...p.values } })) } : def;
   }
 
   // ── Actuators ──────────────────────────────────────────────────────────────
@@ -236,6 +240,55 @@ export class Mechanism {
       return [a.id, lo + f * (hi - lo)];
     }));
     return this.driveTo(targets);
+  }
+
+  // ── Poses ──────────────────────────────────────────────────────────────────
+
+  /** Name of the built-in pose with every actuator at 0 (the reference pose). */
+  static readonly NEUTRAL_POSE = 'Neutral';
+
+  /** Actuator values of a pose; actuators it does not list (or the neutral pose) are at 0. */
+  poseValues(name: string): Map<string, number> {
+    const pose = this.poses.find(p => p.name === name);
+    return new Map(this.actuators.map(a => [a.id, pose?.values[a.id] ?? 0]));
+  }
+
+  /**
+   * Saves the current actuator values as a pose (replacing one of the same
+   * name). Without a name, the next free "Pose n" is used.
+   */
+  capturePose(name?: string): PoseDef {
+    let n = this.poses.length + 1;
+    while (!name && this.poses.some(p => p.name === `Pose ${n}`)) n++;
+    const pose: PoseDef = {
+      name: name ?? `Pose ${n}`,
+      values: Object.fromEntries(this.actuators.map(a => [a.id, this.getActuatorValue(a.id)])),
+    };
+    const at = this.poses.findIndex(p => p.name === pose.name);
+    if (at >= 0) this.poses[at] = pose; else this.poses.push(pose);
+    return pose;
+  }
+
+  renamePose(from: string, to: string): boolean {
+    const pose = this.poses.find(p => p.name === from);
+    if (!pose || !to.trim() || to === Mechanism.NEUTRAL_POSE || this.poses.some(p => p.name === to)) return false;
+    pose.name = to;
+    return true;
+  }
+
+  removePose(name: string): void {
+    this.poses = this.poses.filter(p => p.name !== name);
+  }
+
+  /**
+   * Drives every actuator to `from + t · (to − from)` between two poses
+   * (t from 0 to 1) and solves — one control for many actuators.
+   */
+  blendPoses(from: string, to: string, t: number): SolveResult {
+    const a = this.poseValues(from);
+    const b = this.poseValues(to);
+    const f = Math.max(0, Math.min(1, t));
+    return this.driveTo(new Map([...b].map(([id, v]) => [id, a.get(id)! + f * (v - a.get(id)!)])));
   }
 
   /** Sets an actuator and re-solves the dependent constraints. */

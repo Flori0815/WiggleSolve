@@ -44,6 +44,7 @@ export function prefixDefinition(def: MechanismDefinition, prefix: string): Mech
       ...(a.outputs ? { outputs: a.outputs.map(o => ({ ...o, pivotNode: id(o.pivotNode), movingBodies: ids(o.movingBodies) })) } : {}),
     })),
     sequence: def.sequence.map(loop),
+    ...(def.poses ? { poses: def.poses.map(p => ({ name: p.name, values: Object.fromEntries(Object.entries(p.values).map(([k, v]) => [id(k), v])) })) } : {}),
   };
 }
 
@@ -60,6 +61,10 @@ export function mergeDefinitions(name: string, description: string, parts: Mecha
     actuators: parts.flatMap(p => p.actuators),
     sequence: parts.flatMap(p => p.sequence),
   };
+  // Poses of the same name are combined (each part sets its own actuators).
+  const poses = new Map<string, Record<string, number>>();
+  parts.flatMap(p => p.poses ?? []).forEach(p => poses.set(p.name, { ...poses.get(p.name), ...p.values }));
+  if (poses.size) merged.poses = [...poses].map(([name, values]) => ({ name, values }));
   const duplicates = (kind: string, list: string[]) =>
     [...new Set(list.filter((x, i) => list.indexOf(x) !== i))].map(x => `duplicate ${kind} id "${x}"`);
   const issues = [

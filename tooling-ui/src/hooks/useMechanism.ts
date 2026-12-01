@@ -3,6 +3,8 @@ import { Mechanism, safeParseDefinition, SolverComparator } from '@wigglesolve/c
 import type { SolveResult, SolverComparison } from '@wigglesolve/core';
 
 export type AppMode = 'edit' | 'simulate';
+/** Which solver drives the view: WiggleSolve, the reference solver, or both overlaid. */
+export type SolverMode = 'wiggle' | 'reference' | 'both';
 export type SolverStatus =
   | { state: 'idle' }
   | { state: 'converged' }
@@ -28,23 +30,22 @@ export function useMechanism() {
   /** Increments on every load so the viewport can re-frame the camera. */
   const [loadCount, setLoadCount] = useState(0);
 
-  /** Compare every solve with the independent reference solver (simulation only). */
-  const [compareEnabled, setCompareEnabled] = useState(false);
+  /** Reference solver runs alongside in 'reference' and 'both' (simulation only). */
+  const [solverMode, setSolverModeState] = useState<SolverMode>('wiggle');
   const [comparison, setComparison] = useState<SolverComparison | null>(null);
   const comparator = useRef<SolverComparator | null>(null);
 
   const bump = useCallback(() => setVersion(v => v + 1), []);
 
-  /** Records a solve: status, and the comparison with the reference solver when enabled. */
-  const report = useCallback((result: SolveResult, compare = compareEnabled) => {
+  /** Records a solve: status, and the reference solver's result unless only WiggleSolve is used. */
+  const report = useCallback((result: SolveResult, solvers = solverMode) => {
     setStatus(toStatus(result));
-    if (compare && mechanism.isSimulating) {
-      comparator.current ??= new SolverComparator(mechanism);
+    if (solvers !== 'wiggle' && comparator.current) {
       setComparison(comparator.current.update(result));
     } else {
       setComparison(null);
     }
-  }, [mechanism, compareEnabled]);
+  }, [solverMode]);
 
   /** Call after any edit to the mechanism. */
   const onChange = useCallback(() => {
@@ -53,10 +54,9 @@ export function useMechanism() {
     bump();
   }, [mechanism, bump, report]);
 
-  const toggleCompare = useCallback((on: boolean) => {
-    setCompareEnabled(on);
-    comparator.current = null;
-    if (mechanism.isSimulating) report(mechanism.solve(), on);
+  const setSolverMode = useCallback((next: SolverMode) => {
+    setSolverModeState(next);
+    if (mechanism.isSimulating) report(mechanism.solve(), next);
   }, [mechanism, report]);
 
   /** Validates and loads raw definition JSON; returns false on invalid input. */
@@ -81,6 +81,9 @@ export function useMechanism() {
     if (next === mode) return;
     comparator.current = null;
     if (next === 'simulate') {
+      // Built from the reference pose, so the reference solver finds its own
+      // way to every later pose instead of starting from WiggleSolve's.
+      comparator.current = new SolverComparator(mechanism);
       report(mechanism.startSimulation());
     } else {
       mechanism.stopSimulation();
@@ -105,11 +108,36 @@ export function useMechanism() {
     bump();
   }, [mechanism, bump, report]);
 
+  // ── Poses ────────────────────────────────────────────────────────────────
+  const capturePose = useCallback(() => {
+    mechanism.capturePose();
+    bump();
+  }, [mechanism, bump]);
+
+  const renamePose = useCallback((from: string, to: string) => {
+    const ok = mechanism.renamePose(from, to);
+    bump();
+    return ok;
+  }, [mechanism, bump]);
+
+  const removePose = useCallback((name: string) => {
+    mechanism.removePose(name);
+    bump();
+  }, [mechanism, bump]);
+
+  /** Moves every actuator between two poses with one control (simulation only). */
+  const blendPoses = useCallback((from: string, to: string, t: number) => {
+    if (!mechanism.isSimulating) return;
+    report(mechanism.blendPoses(from, to, t));
+    bump();
+  }, [mechanism, bump, report]);
+
   const dismissLoadError = useCallback(() => setLoadError(null), []);
   const reportLoadError = useCallback((message: string) => setLoadError(message), []);
 
   return {
     mechanism, version, loadCount, mode, status, loadError, dismissLoadError, reportLoadError,
-    onChange, load, switchMode, drive, driveGroup, compareEnabled, toggleCompare, comparison,
+    onChange, load, switchMode, drive, driveGroup, solverMode, setSolverMode, comparison,
+    capturePose, renamePose, removePose, blendPoses,
   };
 }

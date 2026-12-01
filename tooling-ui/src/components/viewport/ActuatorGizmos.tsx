@@ -3,6 +3,7 @@ import type { AxisName, KinematicSystem } from '@wigglesolve/core';
 import { formatValue } from '../../utils/format';
 
 import { Label } from './Label';
+import type { PoseView } from './scene';
 
 /** Render-ready actuator state (derived from the mechanism by the caller). */
 export type ActuatorView = {
@@ -14,7 +15,8 @@ export type ActuatorView = {
   limits: [number, number];
 };
 
-type Props = { system: KinematicSystem; actuators: ActuatorView[]; size: number; showLabels: boolean };
+/** Gizmos are drawn in the pivot node's frame, where the actuator axis is defined. */
+type Props = { system: KinematicSystem; pose: PoseView; actuators: ActuatorView[]; size: number; showLabels: boolean };
 
 const AXIS_DIR: Record<AxisName, THREE.Vector3> = {
   x: new THREE.Vector3(1, 0, 0),
@@ -29,19 +31,14 @@ const line = (points: THREE.Vector3[], color: string, key: string) => (
   </line>
 );
 
-/** Gizmos are drawn in the pivot node's frame, where the actuator axis is defined. */
-const frameOf = (pivot: { absoluteTransform: { elements: Float32Array } }) =>
-  new THREE.Matrix4().fromArray(Array.from(pivot.absoluteTransform.elements));
-
 /** Range arcs / tracks with the current value for every actuator. */
-export const ActuatorGizmos = ({ system, actuators, size: modelSize, showLabels }: Props) => {
+export const ActuatorGizmos = ({ system, pose, actuators, size: modelSize, showLabels }: Props) => {
   // Keep gizmos readable when a model has many actuators.
   const size = modelSize / Math.max(1, Math.sqrt(actuators.length / 3));
   return (
     <>
       {actuators.map(act => {
-        const pivot = system.nodes.get(act.pivotNode);
-        if (!pivot) return null;
+        if (!system.nodes.has(act.pivotNode)) return null;
         const [lo, hi] = act.limits;
         const label = showLabels && (
           <Label color="#f59e0b" offset="side">{act.id} · {formatValue(act.type, act.value)}</Label>
@@ -52,7 +49,7 @@ export const ActuatorGizmos = ({ system, actuators, size: modelSize, showLabels 
           const radial = (angle: number, len: number) => new THREE.Vector3(Math.cos(angle) * len, Math.sin(angle) * len, 0);
           const orientation = new THREE.Quaternion().setFromUnitVectors(AXIS_DIR.z, AXIS_DIR[act.axis]);
           return (
-            <group key={act.id} matrix={frameOf(pivot)} matrixAutoUpdate={false}>
+            <group key={act.id} matrix={pose.node(act.pivotNode)} matrixAutoUpdate={false}>
               <group quaternion={orientation}>
                 <mesh>
                   <ringGeometry args={[r * 0.9, r * 1.1, 64, 1, lo, hi - lo]} />
@@ -69,7 +66,7 @@ export const ActuatorGizmos = ({ system, actuators, size: modelSize, showLabels 
 
         const dir = AXIS_DIR[act.axis];
         return (
-          <group key={act.id} matrix={frameOf(pivot)} matrixAutoUpdate={false}>
+          <group key={act.id} matrix={pose.node(act.pivotNode)} matrixAutoUpdate={false}>
             {line([dir.clone().multiplyScalar(lo), dir.clone().multiplyScalar(hi)], '#f59e0b', 'track')}
             <mesh position={dir.clone().multiplyScalar(act.value)}>
               <sphereGeometry args={[size * 0.025, 10, 10]} />

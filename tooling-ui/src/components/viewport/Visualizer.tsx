@@ -9,19 +9,23 @@ import { CameraRig } from './CameraRig';
 import { JointAxes } from './JointAxes';
 import { MechanismRenderer } from './MechanismRenderer';
 import { ReferenceGhost } from './ReferenceGhost';
-import { boundsOf } from './scene';
+import { boundsOf, solutionPose, systemPose } from './scene';
 
 type Props = {
   system: KinematicSystem;
   actuators: ActuatorView[];
   joints: JointFrame[];
-  /** Reference solver pose to overlay, if any. */
+  /** Reference solver solution, if computed. */
   reference?: SolverComparison['solution'] | null;
+  /** Whose pose is drawn solid: WiggleSolve's or the reference solver's. */
+  primary?: 'wiggle' | 'reference';
+  /** Overlay the reference pose (in cyan) over WiggleSolve's. */
+  overlay?: boolean;
   /** Change to re-frame the camera (e.g. after loading a mechanism). */
   frameKey: number;
 };
 
-export const Visualizer = ({ system, actuators, joints, reference, frameKey }: Props) => {
+export const Visualizer = ({ system, actuators, joints, reference = null, primary = 'wiggle', overlay = false, frameKey }: Props) => {
   const [showLabels, setShowLabels] = useState(true);
   const [showNodeLabels, setShowNodeLabels] = useState(false);
   const [showFrames, setShowFrames] = useState(false);
@@ -34,6 +38,7 @@ export const Visualizer = ({ system, actuators, joints, reference, frameKey }: P
   if (framing.current?.key !== key) framing.current = { key, bounds: boundsOf(system) };
   const { bounds } = framing.current;
   const size = bounds.radius;
+  const pose = primary === 'reference' && reference ? solutionPose(system, reference) : systemPose(system);
 
   return (
     <div className="viewport" role="img" aria-label="3D view of the mechanism">
@@ -41,10 +46,10 @@ export const Visualizer = ({ system, actuators, joints, reference, frameKey }: P
         <color attach="background" args={['#08060d']} />
         <ambientLight intensity={1.5} />
         <pointLight position={[10, 10, 10]} intensity={1} />
-        <MechanismRenderer system={system} size={size} showLabels={showLabels} showNodeLabels={showNodeLabels} showFrames={showFrames} />
-        <ActuatorGizmos system={system} actuators={actuators} size={size} showLabels={showLabels} />
-        {reference && <ReferenceGhost system={system} solution={reference} size={size} />}
-        {showJoints && <JointAxes system={system} frames={joints} size={size} showLabels={showLabels} />}
+        <MechanismRenderer system={system} pose={pose} size={size} showLabels={showLabels} showNodeLabels={showNodeLabels} showFrames={showFrames} />
+        <ActuatorGizmos system={system} pose={pose} actuators={actuators} size={size} showLabels={showLabels} />
+        {overlay && reference && primary === 'wiggle' && <ReferenceGhost system={system} solution={reference} size={size} />}
+        {showJoints && <JointAxes system={system} pose={pose} frames={joints} size={size} showLabels={showLabels} />}
         <Grid infiniteGrid fadeDistance={size * 20} cellSize={size / 5} sectionSize={size} cellColor="#222" sectionColor="#333" />
         <OrbitControls makeDefault />
         <CameraRig bounds={bounds} />

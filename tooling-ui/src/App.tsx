@@ -6,11 +6,13 @@ import { LiveSession } from './components/LiveSession';
 import { MechanismPicker } from './components/MechanismPicker';
 import { ComparisonPanel } from './components/simulation/ComparisonPanel';
 import { DrivePanel } from './components/simulation/DrivePanel';
+import { PosePanel } from './components/simulation/PosePanel';
 import type { ActuatorView } from './components/viewport/ActuatorGizmos';
 import { Visualizer } from './components/viewport/Visualizer';
 import { DEFAULT_DEMO_ID, DEMOS } from './demos';
 import { useMechanism } from './hooks/useMechanism';
 import type { SolverStatus } from './hooks/useMechanism';
+import type { SolverComparison } from '@wigglesolve/core';
 import './App.css';
 
 type EditTab = 'elements' | 'actuators' | 'solver';
@@ -33,6 +35,10 @@ const StatusBanner = ({ status }: { status: SolverStatus }) => {
   return <div className={`status status-${status.state}`} role="status">{text}</div>;
 };
 
+/** Status line for the reference solver's result (Reference mode). */
+const referenceStatus = (c: SolverComparison): SolverStatus =>
+  c.tree.converged ? { state: 'converged' } : { state: 'timeout', jointsAtLimit: [] };
+
 function download(name: string, json: unknown) {
   const url = URL.createObjectURL(new Blob([JSON.stringify(json, null, 2)], { type: 'application/json' }));
   const a = Object.assign(document.createElement('a'), { href: url, download: name });
@@ -42,12 +48,11 @@ function download(name: string, json: unknown) {
 
 function App() {
   const [tab, setTab] = useState<EditTab>('elements');
-  const [showGhost, setShowGhost] = useState(true);
   const [selectedDemo, setSelectedDemo] = useState(DEFAULT_DEMO_ID);
   const {
     mechanism, loadCount, mode, status, loadError,
     dismissLoadError, reportLoadError, onChange, load, switchMode, drive, driveGroup,
-    compareEnabled, toggleCompare, comparison,
+    solverMode, setSolverMode, comparison, capturePose, renamePose, removePose, blendPoses,
   } = useMechanism();
 
   const selectDemo = useCallback((id: string) => {
@@ -118,13 +123,14 @@ function App() {
         <div className="sidebar-content">
           {mode === 'simulate' ? (
             <>
-              <StatusBanner status={status} />
-              <ComparisonPanel
-                enabled={compareEnabled}
-                onToggle={toggleCompare}
-                showGhost={showGhost}
-                onToggleGhost={setShowGhost}
-                comparison={comparison}
+              <StatusBanner status={solverMode === 'reference' && comparison ? referenceStatus(comparison) : status} />
+              <ComparisonPanel mode={solverMode} onMode={setSolverMode} comparison={comparison} />
+              <PosePanel
+                mechanism={mechanism}
+                onCapture={capturePose}
+                onRename={renamePose}
+                onRemove={removePose}
+                onBlend={blendPoses}
               />
               <DrivePanel mechanism={mechanism} onDrive={drive} onDriveGroup={driveGroup} />
             </>
@@ -147,7 +153,9 @@ function App() {
           system={mechanism.system}
           actuators={actuatorViews}
           joints={mechanism.jointFrames()}
-          reference={showGhost && comparison ? comparison.solution : null}
+          reference={comparison?.solution ?? null}
+          primary={solverMode === 'reference' ? 'reference' : 'wiggle'}
+          overlay={solverMode === 'both'}
           frameKey={loadCount}
         />
       </main>

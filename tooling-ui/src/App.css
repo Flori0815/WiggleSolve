@@ -278,6 +278,24 @@ fieldset { margin: 0; padding: 0; border: none; min-width: 0; }
 .comparison details { margin-bottom: 6px; }
 .comparison summary { cursor: pointer; padding: 4px 0; }
 
+
+.comparison .segmented { margin-bottom: 6px; }
+.pose-row { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; }
+.pose-row input { flex: 1; }
+.pose-transition {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--mode);
+  border-radius: var(--radius);
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.pose-transition .row { align-items: flex-end; }
+.pose-transition .swap { flex: 0 0 auto; margin-bottom: 2px; }
+.pose-transition .btn { flex: 0 0 auto; }
+
 /* ── Live session ───────────────────────────────────────────────────────── */
 
 .live-session summary {

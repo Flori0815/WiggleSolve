@@ -47,6 +47,7 @@ A mechanism is exchanged as JSON validated by `MechanismDefinitionSchema`
 | Actuator | A manual drive. Rotates/translates `movingBodies` about `pivotNode` along a principal `axis` (in the pivot node's frame). Its slider range comes from the joint with the same `id`, if any. Optional `outputs` (`pivotNode`, `movingBodies`, `ratio`) are driven by the same input, e.g. several rotary actuators on one torque shaft. Optional `group` (e.g. `"Flaps"`) collects actuators under one master control. |
 | Loop | Repeats its steps until its condition holds or `max_iterations` is reached. `distance_less_than` checks `nodeA`/`nodeB`; `all_distances_less_than` checks every pair in `pairs` (closes several loops at once). |
 | `align_node` | Moves `jointId` so that `effectorNode` approaches `targetNode`, transforming `movingBodies` about `pivotNode`. `damping` (0–1, default 0.5) scales each step. |
+| Pose | `poses: [{ "name": "Landing", "values": { "gra_1": 0.87, … } }]` — named actuator values, reached in simulation with one slider; actuators a pose does not list are at 0. |
 | `close_loops` | One damped Gauss-Newton (Levenberg-Marquardt) step over `joints` (each `jointId`, `pivotNode`, `movingBodies`) that drives every node pair in `pairs` together. The Jacobian is measured numerically. Use it when loops are so strongly coupled that `align_node` steps oscillate. `damping` is λ (default 1e-3). |
 
 ## Visuals
