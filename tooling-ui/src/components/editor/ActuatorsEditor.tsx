@@ -9,8 +9,9 @@ type Props = { mechanism: Mechanism; onChange: () => void };
 
 export const ActuatorsEditor = ({ mechanism, onChange }: Props) => {
   const { isCollapsed, toggle, expand } = useExpanded();
-  const nodeIds = [...mechanism.system.nodes.keys()];
-  const bodyIds = [...mechanism.system.bodies.keys()];
+  const { system } = mechanism.definition;
+  const nodeIds = [...system.bodies.flatMap(b => b.nodes.map(n => n.id)), ...system.globalNodes.map(n => n.id)];
+  const bodyIds = system.bodies.map(b => b.id);
 
   return (
     <Section

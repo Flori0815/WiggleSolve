@@ -7,12 +7,13 @@ subscribe to that session (sidebar → *Live MCP session*) and renders every ste
 Build and run:
 
 ```bash
-npm run build -w wigglesolve-mcp-server   # also builds @wigglesolve/core
+npm run build:wasm                        # WebAssembly core (once, after Rust changes)
+npm run build -w wigglesolve-mcp-server   # also builds the @wigglesolve/core wrapper
 node mcp-server/dist/index.js             # stdio MCP + HTTP/SSE bridge on :3001
 ```
 
 The server is a thin adapter: validation, assembly and solving all come from
-`@wigglesolve/core` (`safeParseDefinition`, `buildSystem`, `Mechanism`).
+`@wigglesolve/core` (`safeParseDefinition`, `Mechanism` — the Rust core via WebAssembly).
 
 ## Templates
 

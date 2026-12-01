@@ -1,7 +1,8 @@
 # WiggleSolve
 
 WiggleSolve is an iterative kinematics solver built on **rigid-body groups** and
-explicit solving operations.
+explicit solving operations. One Rust core serves the web app (WebAssembly),
+the MCP server and Python.
 
 Instead of a fixed parent–child chain, a mechanism is a set of rigid bodies,
 each carrying coordinate frames (nodes). Manual **actuators** move groups of
@@ -12,10 +13,14 @@ express.
 
 ## Quick start
 
+Needs Node 24 and Rust with `wasm-pack` (see [docs/development.md](docs/development.md)).
+
 ```bash
 npm ci
+npm run build:wasm # compile the Rust core to WebAssembly
 npm run dev        # web app on http://localhost:5173
-npm test           # core unit + integration tests
+cargo test         # engine tests
+npm test           # wrapper + integration tests
 ```
 
 In the web app, pick a demo, switch to **Simulate** and move the actuator
@@ -54,8 +59,8 @@ See [docs/python.md](docs/python.md).
 | Path | Content |
 |---|---|
 | `crates/wigglesolve/` | Rust core — the single engine implementation |
+| `crates/wigglesolve-wasm/`, `packages/core/` | WebAssembly build and its TypeScript wrapper `@wigglesolve/core` (web app, MCP server) |
 | `crates/wigglesolve-py/` | Python package `wigglesolve` (PyO3 wheels for Linux and Windows, x86_64 and arm64) |
-| `core-js/` | `@wigglesolve/core` — the TypeScript engine (being replaced by the Rust core via WebAssembly) |
 | `tooling-ui/` | React + three.js web app |
 | `mcp-server/` | MCP server for agent-driven modelling |
 | `test-suite/` | Cross-language integration tests |

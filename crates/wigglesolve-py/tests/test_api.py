@@ -102,7 +102,8 @@ def test_comparator():
     assert c["verdict"] == "agree"
     c = cmp.update(m, m.drive("gra_1", 20 * DEG))
     assert c["verdict"] == "agree" and c["tree"]["mobility"] == 0
-    assert set(c) >= {"tolerance", "allowedDeviation", "maxDeviation", "rmsDeviation", "bodies", "nodes"}
+    assert len(c["solution"]["bodies"]["flap_1"]) == 16 and len(c["solution"]["nodes"]["flap_1_lug"]) == 3
+    assert set(c) >= {"tolerance", "allowedDeviation", "maxDeviation", "rmsDeviation", "bodies", "solution"}
 
 
 def test_joint_frames():

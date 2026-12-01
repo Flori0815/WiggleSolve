@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-import type { KinematicSystem, SolverComparison } from '@wigglesolve/core';
+import type { SystemView, SolverComparison } from '@wigglesolve/core';
 import { geometryOf } from './scene';
 
-type Props = { system: KinematicSystem; solution: SolverComparison['solution']; size: number };
+type Props = { system: SystemView; solution: SolverComparison['solution']; size: number };
 
 const GHOST = '#22d3ee';
 
@@ -17,7 +17,7 @@ export const ReferenceGhost = ({ system, solution, size }: Props) => {
   system.nodes.forEach((node, id) => {
     const ref = solution.nodes.get(id);
     if (!ref) return;
-    const [x, y, z] = node.absoluteTransform.getTranslation();
+    const [x, y, z] = [node.absolute[12], node.absolute[13], node.absolute[14]];
     if (Math.hypot(x - ref[0], y - ref[1], z - ref[2]) > size * 1e-4) deviations.push(new THREE.Vector3(x, y, z), new THREE.Vector3(...ref));
   });
 
@@ -27,7 +27,7 @@ export const ReferenceGhost = ({ system, solution, size }: Props) => {
   system.bodies.forEach(body => {
     const placed = solution.bodies.get(body.id);
     if (!placed || body.visuals.length > 0) return;
-    const pts = [...body.nodes.keys()].map(id => solution.nodes.get(id)).filter(p => p !== undefined).map(p => new THREE.Vector3(...p));
+    const pts = body.nodes.map(id => solution.nodes.get(id)).filter(p => p !== undefined).map(p => new THREE.Vector3(...p));
     if (pts.length === 1) pts.unshift(new THREE.Vector3(placed[12], placed[13], placed[14]));
     for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) rods.push(pts[i], pts[j]);
   });

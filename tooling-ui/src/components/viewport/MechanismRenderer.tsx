@@ -1,11 +1,11 @@
 import * as THREE from 'three';
-import type { KinematicSystem } from '@wigglesolve/core';
+import type { SystemView } from '@wigglesolve/core';
 import { BODY_COLORS, originOf } from './scene';
 import type { PoseView } from './scene';
 import { Label } from './Label';
 import { MeshVisuals } from './MeshVisuals';
 
-type Props = { system: KinematicSystem; pose: PoseView; size: number; showLabels: boolean; showNodeLabels: boolean; showFrames: boolean };
+type Props = { system: SystemView; pose: PoseView; size: number; showLabels: boolean; showNodeLabels: boolean; showFrames: boolean };
 
 const Y_UP = new THREE.Vector3(0, 1, 0);
 
@@ -20,18 +20,18 @@ export const MechanismRenderer = ({ system, pose, size, showLabels, showNodeLabe
   [...system.bodies.values()].forEach((body, index) => {
     const color = BODY_COLORS[index % BODY_COLORS.length];
     if (body.visuals.length > 0) {
-      items.push(<MeshVisuals key={`mesh-${body.id}`} body={body} matrix={pose.body(body.id)} color={color} />);
+      items.push(<MeshVisuals key={`mesh-${body.id}`} visuals={body.visuals} matrix={pose.body(body.id)} color={color} />);
       if (showLabels) {
-        const anchor = body.nodes.values().next().value;
+        const anchor = body.nodes[0];
         items.push(
-          <group key={`label-${body.id}`} position={originOf(anchor ? pose.node(anchor.id) : pose.body(body.id))}>
+          <group key={`label-${body.id}`} position={originOf(anchor ? pose.node(anchor) : pose.body(body.id))}>
             <Label color={color} offset="above">{body.id}</Label>
           </group>,
         );
       }
       return;
     }
-    const points = [...body.nodes.values()].map(n => originOf(pose.node(n.id)));
+    const points = body.nodes.map(id => originOf(pose.node(id)));
     // Single-node bodies are drawn from the body origin (their pivot) to the node.
     if (points.length === 1) points.unshift(originOf(pose.body(body.id)));
 
@@ -73,10 +73,10 @@ export const MechanismRenderer = ({ system, pose, size, showLabels, showNodeLabe
     items.push(
       <group key={`node-${node.id}`} matrix={matrix} matrixAutoUpdate={false}>
         <mesh>
-          {node.isLocked ? <boxGeometry args={[r * 2, r * 2, r * 2]} /> : <sphereGeometry args={[r, 12, 12]} />}
+          {node.anchor ? <boxGeometry args={[r * 2, r * 2, r * 2]} /> : <sphereGeometry args={[r, 12, 12]} />}
           <meshStandardMaterial
-            color={node.isLocked ? '#f59e0b' : '#aa3bff'}
-            emissive={node.isLocked ? '#78350f' : '#3b1a6b'}
+            color={node.anchor ? '#f59e0b' : '#aa3bff'}
+            emissive={node.anchor ? '#78350f' : '#3b1a6b'}
             emissiveIntensity={0.5}
           />
         </mesh>

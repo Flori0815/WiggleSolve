@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { Mechanism, safeParseDefinition, SolverComparator } from '@wigglesolve/core';
 import type { SolveResult, SolverComparison } from '@wigglesolve/core';
 
@@ -16,13 +16,19 @@ const toStatus = (r: SolveResult): SolverStatus => {
   return r.converged ? { state: 'converged' } : { state: 'timeout', jointsAtLimit: r.jointsAtLimit ?? [] };
 };
 
+const EMPTY = { name: 'Untitled', description: '', system: { bodies: [], globalNodes: [], joints: [] }, actuators: [], sequence: [] };
+
 /**
- * Owns the single {@link Mechanism} instance of the app and exposes it to React.
- * Components mutate the mechanism through its API and then call `onChange`,
- * which bumps `version` so memoised views recompute.
+ * Owns the app's {@link Mechanism} (backed by the WebAssembly core).
+ *
+ * Edit mode: components edit `mechanism.definition` and call `onChange`, which
+ * rebuilds the core from it. Simulate mode: drives go through the core. Every
+ * change bumps `version` so views re-read the system snapshot.
  */
 export function useMechanism() {
-  const mechanism = useMemo(() => new Mechanism(), []);
+  const [mechanism, setMechanism] = useState(() => Mechanism.fromDefinition(EMPTY));
+  /** The live instance, so a replaced one is freed exactly once (also under StrictMode). */
+  const current = useRef(mechanism);
   const [version, setVersion] = useState(0);
   const [mode, setMode] = useState<AppMode>('edit');
   const [status, setStatus] = useState<SolverStatus>({ state: 'idle' });
@@ -37,6 +43,11 @@ export function useMechanism() {
 
   const bump = useCallback(() => setVersion(v => v + 1), []);
 
+  const dropComparator = useCallback(() => {
+    comparator.current?.free();
+    comparator.current = null;
+  }, []);
+
   /** Records a solve: status, and the reference solver's result unless only WiggleSolve is used. */
   const report = useCallback((result: SolveResult, solvers = solverMode) => {
     setStatus(toStatus(result));
@@ -47,10 +58,14 @@ export function useMechanism() {
     }
   }, [solverMode]);
 
-  /** Call after any edit to the mechanism. */
+  /** Call after any edit of `mechanism.definition`. */
   const onChange = useCallback(() => {
-    mechanism.refresh();
-    if (mechanism.isSimulating) report(mechanism.solve());
+    if (mechanism.isSimulating) {
+      report(mechanism.solve());
+    } else {
+      const issues = mechanism.refresh();
+      setLoadError(issues.length ? `The last edit is not valid yet:\n${issues.join('\n')}` : null);
+    }
     bump();
   }, [mechanism, bump, report]);
 
@@ -66,8 +81,12 @@ export function useMechanism() {
       setLoadError(result.issues.join('\n'));
       return false;
     }
-    mechanism.load(result.definition);
-    comparator.current = null;
+    dropComparator();
+    const next = Mechanism.fromDefinition(result.definition);
+    const previous = current.current;
+    current.current = next;
+    setMechanism(next);
+    previous.free();
     setComparison(null);
     setLoadError(null);
     setMode('edit');
@@ -75,11 +94,11 @@ export function useMechanism() {
     setLoadCount(c => c + 1);
     bump();
     return true;
-  }, [mechanism, bump]);
+  }, [bump, dropComparator]);
 
   const switchMode = useCallback((next: AppMode) => {
     if (next === mode) return;
-    comparator.current = null;
+    dropComparator();
     if (next === 'simulate') {
       // Built from the reference pose, so the reference solver finds its own
       // way to every later pose instead of starting from WiggleSolve's.
@@ -92,7 +111,7 @@ export function useMechanism() {
     }
     setMode(next);
     bump();
-  }, [mechanism, mode, bump, report]);
+  }, [mechanism, mode, bump, report, dropComparator]);
 
   /** Drives an actuator (simulation mode only) and re-solves. */
   const drive = useCallback((actuatorId: string, value: number) => {

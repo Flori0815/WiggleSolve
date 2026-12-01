@@ -1,18 +1,15 @@
 import * as THREE from 'three';
-import type { KinematicSystem, Matrix4x4, MeshVisual, SolverComparison } from '@wigglesolve/core';
+import type { Mat16, MeshVisual, SolverComparison, SystemView } from '@wigglesolve/core';
 
 export const BODY_COLORS = ['#38bdf8', '#fb923c', '#4ade80', '#f472b6', '#a78bfa', '#facc15', '#34d399', '#f87171'];
 
-export const positionOf = (m: Matrix4x4) => {
-  const [x, y, z] = m.getTranslation();
-  return new THREE.Vector3(x, y, z);
-};
+export const positionOf = (m: Mat16) => new THREE.Vector3(m[12], m[13], m[14]);
 
 /** Bounding sphere of all nodes and meshes, used for camera framing and gizmo sizing. */
-export function boundsOf(system: KinematicSystem): THREE.Sphere {
-  const points = [...system.nodes.values()].map(n => positionOf(n.absoluteTransform));
+export function boundsOf(system: SystemView): THREE.Sphere {
+  const points = [...system.nodes.values()].map(n => positionOf(n.absolute));
   for (const body of system.bodies.values()) {
-    const m = new THREE.Matrix4().fromArray(Array.from(body.transform.elements));
+    const m = new THREE.Matrix4().fromArray(body.transform);
     for (const visual of body.visuals) {
       for (let i = 0; i < visual.vertices.length; i += 3) {
         points.push(new THREE.Vector3(visual.vertices[i], visual.vertices[i + 1], visual.vertices[i + 2]).applyMatrix4(m));
@@ -50,18 +47,18 @@ export interface PoseView {
   node(id: string): THREE.Matrix4;
 }
 
-const toThree = (m: Matrix4x4) => new THREE.Matrix4().fromArray(Array.from(m.elements));
+const toThree = (m: Mat16) => new THREE.Matrix4().fromArray(m);
 
 /** The pose WiggleSolve's system is in. */
-export function systemPose(system: KinematicSystem): PoseView {
+export function systemPose(system: SystemView): PoseView {
   return {
     body: id => toThree(system.bodies.get(id)!.transform),
-    node: id => toThree(system.nodes.get(id)!.absoluteTransform),
+    node: id => toThree(system.nodes.get(id)!.absolute),
   };
 }
 
 /** The reference solver's pose; bodies it does not place keep WiggleSolve's. */
-export function solutionPose(system: KinematicSystem, solution: SolverComparison['solution']): PoseView {
+export function solutionPose(system: SystemView, solution: SolverComparison['solution']): PoseView {
   const body = (id: string) => {
     const placed = solution.bodies.get(id);
     return placed ? new THREE.Matrix4().fromArray(placed) : toThree(system.bodies.get(id)!.transform);
@@ -69,8 +66,8 @@ export function solutionPose(system: KinematicSystem, solution: SolverComparison
   return {
     body,
     node: id => {
-      const owner = system.findBodyOfNode(id);
-      return owner ? body(owner.id).multiply(toThree(system.nodes.get(id)!.localTransform)) : toThree(system.nodes.get(id)!.absoluteTransform);
+      const node = system.nodes.get(id)!;
+      return node.body ? body(node.body).multiply(toThree(node.local)) : toThree(node.absolute);
     },
   };
 }

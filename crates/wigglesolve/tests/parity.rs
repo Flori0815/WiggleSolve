@@ -1,6 +1,7 @@
-//! Golden parity with the TypeScript core: every demo is driven through the
-//! scenario of `core-js/scripts/parity-fixtures.ts` and compared to the frozen
-//! results in `tests/fixtures/parity.json`.
+//! Golden parity with the former TypeScript core: every demo is driven through
+//! a fixed scenario and compared to `tests/fixtures/parity.json`, frozen from
+//! that core before it was replaced (both solvers: convergence, mobility and
+//! every node position).
 
 use std::path::Path;
 
@@ -30,7 +31,7 @@ fn run(m: &mut Mechanism) -> Vec<Step> {
             wiggle: m.system.nodes.iter().map(|(id, n)| (id.clone(), n.absolute.position().to_array())).collect(),
             tree_converged: c.tree.converged,
             mobility: c.tree.mobility,
-            tree: c.nodes.into_iter().collect(),
+            tree: c.solution.nodes.into_iter().collect(),
         });
     };
     let start = m.start_simulation();

@@ -2,7 +2,7 @@
   "name": "wigglesolve",
   "private": true,
   "workspaces": [
-    "core-js",
+    "packages/core",
     "tooling-ui",
     "test-suite/js",
     "mcp-server"
@@ -14,7 +14,8 @@
     "build:py": "python -m pip install ./crates/wigglesolve-py",
     "test:py": "python -m pytest -q crates/wigglesolve-py/tests test-suite/py",
     "lint": "npm run lint --workspaces --if-present",
-    "typecheck": "npm run typecheck --workspaces --if-present"
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "build:wasm": "npm run build:wasm -w @wigglesolve/core"
   },
   "devDependencies": {
     "@types/jest": "^29.5.5",

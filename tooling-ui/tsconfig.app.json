@@ -22,7 +22,7 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true,
     "paths": {
-      "@wigglesolve/core": ["../core-js/src/index.ts"],
+      "@wigglesolve/core": ["../packages/core/src/web.ts"],
       "@demos/*":       ["../demos/*"],
       "@definitions/*": ["../definitions/*"]
     }

@@ -4,12 +4,12 @@
   "private": true,
   "main": "dist/index.js",
   "scripts": {
-    "prebuild": "npm run build -w @wigglesolve/core",
+    "prebuild": "npm run build:ts -w @wigglesolve/core",
     "build": "tsc",
     "start": "node dist/index.js",
     "dev": "npx tsx src/index.ts",
     "typecheck": "tsc --noEmit",
-    "pretypecheck": "npm run build -w @wigglesolve/core",
+    "pretypecheck": "npm run build:ts -w @wigglesolve/core",
     "lint": "eslint ."
   },
   "dependencies": {

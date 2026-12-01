@@ -1,22 +1,22 @@
 //! A complete, runnable mechanism: system, actuators, solving sequence and poses.
 
 use indexmap::IndexMap;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use crate::definition::{build_system, parse_definition, serialize, ActuatorDef, LoopDef, MechanismDefinition, Operation, PoseDef};
 use crate::model::{Joint, JointType, Snapshot, System};
 use crate::{solver, Error};
 
 /// Outcome of running the solving sequence.
-#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SolveResult {
     pub converged: bool,
     /// Set when the sequence could not run (e.g. it references a missing node).
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub error: Option<String>,
     /// When not converged: solver joints that ended at one of their limits.
-    #[serde(skip_serializing_if = "Vec::is_empty")]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub joints_at_limit: Vec<String>,
 }
 

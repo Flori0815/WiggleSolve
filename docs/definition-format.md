@@ -1,7 +1,7 @@
 # Definition format
 
 A mechanism is exchanged as JSON validated by `MechanismDefinitionSchema`
-(`core-js/src/definition/schema.ts`). All matrices are 16-element,
+(`crates/wigglesolve/src/definition.rs`). All matrices are 16-element,
 **column-major** SE(3) arrays (translation at indices 12, 13, 14).
 
 ```jsonc
@@ -64,10 +64,10 @@ representation can be arbitrarily detailed.
 ]
 ```
 
-Core helpers build meshes: `beamMesh(a, b, width, height?)`,
-`prismMesh(profile, z0, z1)` (convex profile extruded along z),
-`boxMesh(min, max)` and `meshFromWorldTriangles(body, positions, { scale })`
-(e.g. an STL export of the reference pose). Bodies without visuals are drawn
+The core builds meshes (`crates/wigglesolve/src/visual.rs`): `beam_mesh`,
+`prism_mesh` (convex profile extruded along z), `loft_mesh`, `box_mesh` and
+`mesh_from_world_triangles` (e.g. an STL export of the reference pose; in
+TypeScript `meshFromWorldTriangles(bodyTransform, positions, { scale })`). Bodies without visuals are drawn
 as rods between their nodes.
 
 ## Body placement
