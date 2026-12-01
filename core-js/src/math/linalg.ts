@@ -23,3 +23,24 @@ export function solveLinear(A: number[][], b: number[]): number[] | null {
   }
   return x;
 }
+
+/** Numerical rank of a dense matrix (row reduction with partial pivoting). */
+export function rank(A: number[][], relTol = 1e-8): number {
+  const m = A.map(row => [...row]);
+  const rows = m.length;
+  const cols = rows ? m[0].length : 0;
+  const scale = Math.max(1e-300, ...m.flat().map(Math.abs));
+  let r = 0;
+  for (let c = 0; c < cols && r < rows; c++) {
+    let pivot = r;
+    for (let i = r + 1; i < rows; i++) if (Math.abs(m[i][c]) > Math.abs(m[pivot][c])) pivot = i;
+    if (Math.abs(m[pivot][c]) <= relTol * scale) continue;
+    [m[r], m[pivot]] = [m[pivot], m[r]];
+    for (let i = r + 1; i < rows; i++) {
+      const f = m[i][c] / m[r][c];
+      for (let k = c; k < cols; k++) m[i][k] -= f * m[r][k];
+    }
+    r++;
+  }
+  return r;
+}

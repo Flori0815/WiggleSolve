@@ -17,6 +17,8 @@ export * from './solver/Executor';
 export * from './solver/conditions';
 export * from './solver/operations';
 export * from './solver/closeLoops';
+// Independent reference solver (SolidCraft-style, see solver/tree/leastSquares.ts)
+export * from './solver/tree';
 // Definition (JSON interchange)
 export * from './definition';
 // Visual representation

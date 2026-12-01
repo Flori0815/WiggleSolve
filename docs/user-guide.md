@@ -42,6 +42,14 @@ the travel), as a real drive would, so closed loops stay on their branch. **Rese
 The status banner reports whether all loops closed, did not converge, or
 could not run (e.g. a loop references a missing node).
 
+### Solver comparison
+
+Tick **Compare** to solve every pose a second time with the independent
+reference solver and see both results, a verdict (agree / differ / not
+unique / …), the maximum and RMS deviation and the bodies that deviate most.
+**Show reference pose** overlays the reference solution in cyan. See
+[solver-comparison.md](solver-comparison.md).
+
 ## Viewport
 
 Drag to orbit, right-drag to pan, scroll to zoom. The toolbar toggles body/actuator names, node names,

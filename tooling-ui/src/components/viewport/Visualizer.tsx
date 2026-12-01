@@ -2,23 +2,26 @@ import { useRef, useState } from 'react';
 import type * as THREE from 'three';
 import { Canvas } from '@react-three/fiber';
 import { Grid, OrbitControls } from '@react-three/drei';
-import type { JointFrame, KinematicSystem } from '@wigglesolve/core';
+import type { JointFrame, KinematicSystem, SolverComparison } from '@wigglesolve/core';
 import { ActuatorGizmos } from './ActuatorGizmos';
 import type { ActuatorView } from './ActuatorGizmos';
 import { CameraRig } from './CameraRig';
 import { JointAxes } from './JointAxes';
 import { MechanismRenderer } from './MechanismRenderer';
+import { ReferenceGhost } from './ReferenceGhost';
 import { boundsOf } from './scene';
 
 type Props = {
   system: KinematicSystem;
   actuators: ActuatorView[];
   joints: JointFrame[];
+  /** Reference solver pose to overlay, if any. */
+  reference?: SolverComparison['solution'] | null;
   /** Change to re-frame the camera (e.g. after loading a mechanism). */
   frameKey: number;
 };
 
-export const Visualizer = ({ system, actuators, joints, frameKey }: Props) => {
+export const Visualizer = ({ system, actuators, joints, reference, frameKey }: Props) => {
   const [showLabels, setShowLabels] = useState(true);
   const [showNodeLabels, setShowNodeLabels] = useState(false);
   const [showFrames, setShowFrames] = useState(false);
@@ -40,6 +43,7 @@ export const Visualizer = ({ system, actuators, joints, frameKey }: Props) => {
         <pointLight position={[10, 10, 10]} intensity={1} />
         <MechanismRenderer system={system} size={size} showLabels={showLabels} showNodeLabels={showNodeLabels} showFrames={showFrames} />
         <ActuatorGizmos system={system} actuators={actuators} size={size} showLabels={showLabels} />
+        {reference && <ReferenceGhost system={system} solution={reference} size={size} />}
         {showJoints && <JointAxes system={system} frames={joints} size={size} showLabels={showLabels} />}
         <Grid infiniteGrid fadeDistance={size * 20} cellSize={size / 5} sectionSize={size} cellColor="#222" sectionColor="#333" />
         <OrbitControls makeDefault />

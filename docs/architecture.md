@@ -12,7 +12,8 @@ in the core; everything else only adapts it to a medium** (browser, MCP, tests).
             │  elements/    Node, RigidBody, Joint        │
             │  system/      KinematicSystem, snapshot,    │
             │               applyJointDelta               │
-            │  solver/      Executor, conditions, ops     │
+            │  solver/      Executor, conditions, ops,    │
+            │               tree/ (reference solver)      │
             │  definition/  schema, build, serialize,     │
             │               assembly                      │
             │  visual/      representation meshes         │
@@ -33,7 +34,7 @@ in the core; everything else only adapts it to a medium** (browser, MCP, tests).
 | `math` | SE(3) matrices (column-major), vectors, axis helpers | – |
 | `elements` | Nodes (frames), rigid bodies (node groups), joints (1-DOF) | math |
 | `system` | `KinematicSystem` registry, forward kinematics, LookAt alignment, body moves (`applyJointDelta`), state snapshots | elements |
-| `solver` | `Executor` runs loops of `align_node` operations until a distance condition holds | system |
+| `solver` | `Executor` runs loops of `align_node` / `close_loops` operations until their conditions hold; `tree/` is the independent reference solver used for comparison ([solver-comparison.md](solver-comparison.md)) | system |
 | `definition` | JSON interchange: zod schema, `parseDefinition`, `buildSystem`, `serializeDefinition`, initial assembly | system, solver |
 | `visual` | Representation meshes on bodies and mesh builders; never read by the solver | math, elements |
 | `mechanisms` | Parametric generators that emit definitions for a family of mechanisms (see [high-lift-systems.md](high-lift-systems.md)) | definition, math |
@@ -86,6 +87,7 @@ Feature parity between the cores:
 | Math, elements, solver (`align_node`, `close_loops`, multi-pair conditions), LookAt | ✓ | ✓ |
 | Definition loading (+ explicit body transforms) | ✓ | ✓ |
 | Visual meshes | ✓ | ignored (not needed for solving) |
+| Reference solver and comparison | ✓ | – |
 | Schema validation, serialisation, `Mechanism` | ✓ | – |
 
 ## Review findings and decisions

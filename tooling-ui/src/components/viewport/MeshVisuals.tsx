@@ -1,20 +1,6 @@
 import * as THREE from 'three';
-import type { MeshVisual, RigidBody } from '@wigglesolve/core';
-
-// Geometry is built once per visual object, not on every render.
-const geometryCache = new WeakMap<MeshVisual, THREE.BufferGeometry>();
-
-function geometryOf(visual: MeshVisual): THREE.BufferGeometry {
-  let geometry = geometryCache.get(visual);
-  if (!geometry) {
-    geometry = new THREE.BufferGeometry();
-    geometry.setAttribute('position', new THREE.Float32BufferAttribute(visual.vertices, 3));
-    geometry.setIndex(visual.indices);
-    geometry.computeVertexNormals();
-    geometryCache.set(visual, geometry);
-  }
-  return geometry;
-}
+import type { RigidBody } from '@wigglesolve/core';
+import { geometryOf } from './scene';
 
 type Props = { body: RigidBody; color: string };
 

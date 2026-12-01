@@ -4,6 +4,7 @@ import { ElementsEditor } from './components/editor/ElementsEditor';
 import { SequenceEditor } from './components/editor/SequenceEditor';
 import { LiveSession } from './components/LiveSession';
 import { MechanismPicker } from './components/MechanismPicker';
+import { ComparisonPanel } from './components/simulation/ComparisonPanel';
 import { DrivePanel } from './components/simulation/DrivePanel';
 import type { ActuatorView } from './components/viewport/ActuatorGizmos';
 import { Visualizer } from './components/viewport/Visualizer';
@@ -41,10 +42,12 @@ function download(name: string, json: unknown) {
 
 function App() {
   const [tab, setTab] = useState<EditTab>('elements');
+  const [showGhost, setShowGhost] = useState(true);
   const [selectedDemo, setSelectedDemo] = useState(DEFAULT_DEMO_ID);
   const {
     mechanism, loadCount, mode, status, loadError,
     dismissLoadError, reportLoadError, onChange, load, switchMode, drive, driveGroup,
+    compareEnabled, toggleCompare, comparison,
   } = useMechanism();
 
   const selectDemo = useCallback((id: string) => {
@@ -116,6 +119,13 @@ function App() {
           {mode === 'simulate' ? (
             <>
               <StatusBanner status={status} />
+              <ComparisonPanel
+                enabled={compareEnabled}
+                onToggle={toggleCompare}
+                showGhost={showGhost}
+                onToggleGhost={setShowGhost}
+                comparison={comparison}
+              />
               <DrivePanel mechanism={mechanism} onDrive={drive} onDriveGroup={driveGroup} />
             </>
           ) : (
@@ -133,7 +143,13 @@ function App() {
       </aside>
 
       <main className="main-view">
-        <Visualizer system={mechanism.system} actuators={actuatorViews} joints={mechanism.jointFrames()} frameKey={loadCount} />
+        <Visualizer
+          system={mechanism.system}
+          actuators={actuatorViews}
+          joints={mechanism.jointFrames()}
+          reference={showGhost && comparison ? comparison.solution : null}
+          frameKey={loadCount}
+        />
       </main>
     </div>
   );
