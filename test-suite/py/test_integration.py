@@ -92,11 +92,7 @@ class TestXyzCncMachine:
 
 
 class TestParity:
-    """Verify behavioural parity with core-js by asserting identical numerical bounds.
-
-    Both test suites (JS and Python) assert these same values against the same
-    definition files. Passing both suites confirms cross-implementation parity.
-    """
+    """The JS integration suite asserts the same bounds against the same files."""
 
     def test_planar_arm_target_position_matches_definition(self):
         result = load_and_run(DEFINITIONS_DIR / 'planar_2_link_arm.json')
@@ -137,59 +133,42 @@ def test_demo_smoke(filename):
 
 
 class TestDroppedHingeFlap:
-    """Cross-language check of the generated flap demo (see core-js tests/flaps.test.ts)."""
+    """Cross-language check of the generated flap demo."""
 
     def _run(self, *steps):
         """Drives (gra_1°, gra_2°) through the given steps, solving after each."""
-        from wigglesolve.definition import build_sequence, build_system, drive_actuator, load_definition_file
-        from wigglesolve.solver.executor import Executor
+        from wigglesolve import Mechanism
 
-        definition = load_definition_file(DEMOS_DIR / 'dropped_hinge_flap.json')
-        system = build_system(definition)
-        sequence = build_sequence(definition)
-        actuators = {a['id']: a for a in definition['actuators']}
-        current = {'gra_1': 0.0, 'gra_2': 0.0}
+        m = Mechanism.load(DEMOS_DIR / 'dropped_hinge_flap.json')
+        m.start_simulation()
         converged = True
         for a, b in steps:
-            for gra, deg in (('gra_1', a), ('gra_2', b)):
-                drive_actuator(system, actuators[gra], math.radians(deg) - current[gra])
-                current[gra] = math.radians(deg)
-            converged = Executor(system).execute(sequence)
-        return converged, system
+            converged = m.drive_to({'gra_1': math.radians(a), 'gra_2': math.radians(b)}).converged
+        return converged, m
 
     def test_equal_drives_match_four_bar(self):
-        converged, system = self._run((10, 10), (20, 20), (30, 30))
+        converged, m = self._run((10, 10), (20, 20), (30, 30))
         assert converged
-        assert math.degrees(system.joints['hinge_1_z'].value) == pytest.approx(-28.09, abs=0.05)
-        assert math.degrees(system.joints['flap_split_rot'].value) == pytest.approx(0, abs=0.05)
+        assert math.degrees(m.joint_value('hinge_1_z')) == pytest.approx(-28.09, abs=0.05)
+        assert math.degrees(m.joint_value('flap_split_rot')) == pytest.approx(0, abs=0.05)
 
     def test_independent_drives_are_taken_by_the_split(self):
-        converged, system = self._run((10, 0), (20, 0), (30, 0))
+        converged, m = self._run((10, 0), (20, 0), (30, 0))
         assert converged
-        assert math.degrees(system.joints['flap_split_rot'].value) == pytest.approx(27.97, abs=0.1)
-        lever_end = system.nodes['lever_2_end'].absolute_transform.get_translation()
-        hinge = system.nodes['hinge_2'].absolute_transform.get_translation()
-        assert _dist(lever_end, hinge) < 1e-4
+        assert math.degrees(m.joint_value('flap_split_rot')) == pytest.approx(27.97, abs=0.1)
+        assert _dist(m.node_position('lever_2_end'), m.node_position('hinge_2')) < 1e-4
 
 
 class TestWidebodyWing:
-    """Generated 787-class wing: every surface deploys through the Python port as well."""
+    """Generated 787-class wing: every surface deploys."""
 
     def test_all_surfaces_deploy(self):
-        from wigglesolve.definition import build_sequence, build_system, drive_actuator, load_definition_file
-        from wigglesolve.solver.executor import Executor
+        from wigglesolve import Mechanism
 
-        definition = load_definition_file(DEMOS_DIR / 'widebody_wing.json')
-        system = build_system(definition)
-        sequence = build_sequence(definition)
-        joints = {j['id']: j for j in definition['system']['joints']}
-        steps = 20
-        for _ in range(steps):
-            for actuator in definition['actuators']:
-                lo, hi = joints[actuator['id']]['limits']
-                target = lo + 0.8 * (hi - lo)  # 80 % of the travel, starting from 0
-                drive_actuator(system, actuator, target / steps)
-            assert Executor(system).execute(sequence)
+        m = Mechanism.load(DEMOS_DIR / 'widebody_wing.json')
+        assert m.start_simulation().converged
+        for group in m.actuator_groups():
+            assert m.drive_group(group, 0.8).converged, group
         # Spoilers raised, flaps down.
-        assert system.joints['spoiler1_hinge_rot'].value > math.radians(30)
-        assert system.joints['ibflap_hinge_1_z'].value < math.radians(-30)
+        assert m.joint_value('spoiler1_hinge_rot') > math.radians(30)
+        assert m.joint_value('ibflap_hinge_1_z') < math.radians(-30)

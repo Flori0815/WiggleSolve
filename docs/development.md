@@ -13,7 +13,8 @@ npm run dev         # web app on http://localhost:5173
 | `npm run lint` | ESLint for core, UI and MCP server |
 | `npm test` | Core unit tests + JS integration tests |
 | `npm run test:coverage -w @wigglesolve/core` | Core unit tests with the 100 % coverage gate used by CI |
-| `npm run test:py` | Python unit tests (`core-py/tests`) + Python integration tests (`test-suite/py`) |
+| `npm run build:py` | Builds and installs the Python package from `crates/wigglesolve-py` (needs Rust) |
+| `npm run test:py` | Python API tests (`crates/wigglesolve-py/tests`) + Python integration tests (`test-suite/py`) against the installed package |
 | `npm run build` | Builds core, web app and MCP server |
 | `npm run generate:demos -w @wigglesolve/core` | Regenerates demo files produced by parametric generators (a test fails if they are stale) |
 | `cargo test` | Rust core: unit tests, generators, reference solver and parity with the TypeScript core |
@@ -25,8 +26,8 @@ npm run dev         # web app on http://localhost:5173
 | Path | Content |
 |---|---|
 | `core-js/` | `@wigglesolve/core` — the engine (see [architecture.md](architecture.md)) |
-| `crates/wigglesolve/` | Rust core (replaces `core-js` and `core-py`, see [architecture.md](architecture.md#rust-core)) |
-| `core-py/` | Python port of the engine with its unit tests |
+| `crates/wigglesolve/` | Rust core (see [architecture.md](architecture.md#rust-core)) |
+| `crates/wigglesolve-py/` | Python bindings and package ([python.md](python.md)) |
 | `tooling-ui/` | React web app |
 | `mcp-server/` | MCP server and live-session bridge ([mcp-server.md](mcp-server.md)) |
 | `test-suite/` | Cross-language integration tests over the JSON fixtures |
@@ -37,8 +38,8 @@ npm run dev         # web app on http://localhost:5173
 
 - Kinematic logic goes into the core, never into a consumer.
 - Every core change keeps 100 % statement/line/function coverage.
-- New engine features that affect loading or solving are ported to `core-py`
-  (see the parity table in [architecture.md](architecture.md)).
+- Engine features are implemented once, in `crates/wigglesolve`; bindings only
+  convert types.
 - Documentation lives in `docs/`; the repository root holds only `README.md`.
 
 ## Continuous integration
@@ -46,5 +47,8 @@ npm run dev         # web app on http://localhost:5173
 `.github/workflows/integration-tests.yml` runs on every pull request:
 type-check, lint, core coverage gate, JS integration tests, Python tests, and
 `cargo fmt --check`, `cargo clippy -D warnings` and `cargo test` for the Rust core.
+`python-wheels.yml` builds the wheels for Linux and Windows (x86_64, arm64)
+and tests each on a native runner of its architecture; on tags `v*` and on
+demand as well.
 `deploy.yml` runs the same checks on `main` and publishes the web app to
 GitHub Pages.

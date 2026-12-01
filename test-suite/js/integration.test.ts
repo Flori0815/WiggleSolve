@@ -118,7 +118,7 @@ describe('Integration: xyz_cnc_machine', () => {
   });
 });
 
-describe('Parity: shared numerical bounds with core-py', () => {
+describe('Parity: shared numerical bounds with the Python package', () => {
   // Both implementations must satisfy the same bounds against the same definitions.
   // If both test suites (JS and Python) pass these assertions, they are in parity.
 

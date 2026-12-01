@@ -23,9 +23,14 @@ in the core; everything else only adapts it to a medium** (browser, MCP, tests).
             └───────▲──────────────▲──────────────▲───────┘
                     │              │              │
         tooling-ui (React)   mcp-server (MCP)   test-suite/js
-                                                   │
-            core-py (Python port) ◄── test-suite/py ┘  (same JSON fixtures)
+
+            crates/wigglesolve (Rust core) ─► crates/wigglesolve-py (PyO3)
+                                                   ▲
+                                             test-suite/py  (same JSON fixtures)
 ```
+
+The TypeScript core is being replaced by the Rust core; the web app and the
+MCP server move to its WebAssembly build next (see [Rust core](#rust-core)).
 
 ## Layers inside the core
 
@@ -77,24 +82,15 @@ sequence cannot crash a front end.
 - **mcp-server** — MCP tools that edit a JSON session and validate/solve it via
   the core. Consumes the compiled core (`core-js/dist`, CommonJS).
 - **test-suite/js** — integration tests over `definitions/` and `demos/`.
-- **core-py** — Python port of the engine and the definition loader;
-  **test-suite/py** runs the same JSON fixtures against it.
-
-Feature parity between the cores:
-
-| Feature | core-js | core-py |
-|---|---|---|
-| Math, elements, solver (`align_node`, `close_loops`, multi-pair conditions), LookAt | ✓ | ✓ |
-| Definition loading (+ explicit body transforms) | ✓ | ✓ |
-| Visual meshes | ✓ | ignored (not needed for solving) |
-| Reference solver and comparison | ✓ | – |
-| Schema validation, serialisation, `Mechanism` | ✓ | – |
+- **wigglesolve (Python)** — `crates/wigglesolve-py`, PyO3 bindings of the
+  Rust core with the full `Mechanism` API ([python.md](python.md));
+  **test-suite/py** runs the JSON fixtures against it.
 
 ## Rust core
 
-`crates/wigglesolve` is the single implementation that replaces both
-`core-js` and `core-py`: one engine in double precision, exposed to Python
-(PyO3 wheels) and to the web app and MCP server (WebAssembly).
+`crates/wigglesolve` is the single engine implementation, in double
+precision. It replaced the former Python port (`core-py`) and is exposed to
+Python as PyO3 wheels; the web app and the MCP server follow via WebAssembly.
 
 | Module | Content | TypeScript origin |
 |---|---|---|

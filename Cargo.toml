@@ -1,6 +1,8 @@
 [workspace]
 resolver = "2"
-members = ["crates/wigglesolve"]
+members = ["crates/wigglesolve", "crates/wigglesolve-py"]
+# The Python extension is built by maturin; plain `cargo test` covers the core.
+default-members = ["crates/wigglesolve"]
 
 [workspace.package]
 version = "0.2.0"
