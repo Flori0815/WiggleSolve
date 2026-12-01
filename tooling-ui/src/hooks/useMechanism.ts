@@ -1,6 +1,6 @@
-import { useCallback, useMemo, useState } from 'react';
-import { Mechanism, safeParseDefinition } from '@wigglesolve/core';
-import type { SolveResult } from '@wigglesolve/core';
+import { useCallback, useMemo, useRef, useState } from 'react';
+import { Mechanism, safeParseDefinition, SolverComparator } from '@wigglesolve/core';
+import type { SolveResult, SolverComparison } from '@wigglesolve/core';
 
 export type AppMode = 'edit' | 'simulate';
 export type SolverStatus =
@@ -28,14 +28,36 @@ export function useMechanism() {
   /** Increments on every load so the viewport can re-frame the camera. */
   const [loadCount, setLoadCount] = useState(0);
 
+  /** Compare every solve with the independent reference solver (simulation only). */
+  const [compareEnabled, setCompareEnabled] = useState(false);
+  const [comparison, setComparison] = useState<SolverComparison | null>(null);
+  const comparator = useRef<SolverComparator | null>(null);
+
   const bump = useCallback(() => setVersion(v => v + 1), []);
+
+  /** Records a solve: status, and the comparison with the reference solver when enabled. */
+  const report = useCallback((result: SolveResult, compare = compareEnabled) => {
+    setStatus(toStatus(result));
+    if (compare && mechanism.isSimulating) {
+      comparator.current ??= new SolverComparator(mechanism);
+      setComparison(comparator.current.update(result));
+    } else {
+      setComparison(null);
+    }
+  }, [mechanism, compareEnabled]);
 
   /** Call after any edit to the mechanism. */
   const onChange = useCallback(() => {
     mechanism.refresh();
-    if (mechanism.isSimulating) setStatus(toStatus(mechanism.solve()));
+    if (mechanism.isSimulating) report(mechanism.solve());
     bump();
-  }, [mechanism, bump]);
+  }, [mechanism, bump, report]);
+
+  const toggleCompare = useCallback((on: boolean) => {
+    setCompareEnabled(on);
+    comparator.current = null;
+    if (mechanism.isSimulating) report(mechanism.solve(), on);
+  }, [mechanism, report]);
 
   /** Validates and loads raw definition JSON; returns false on invalid input. */
   const load = useCallback((input: unknown): boolean => {
@@ -45,6 +67,8 @@ export function useMechanism() {
       return false;
     }
     mechanism.load(result.definition);
+    comparator.current = null;
+    setComparison(null);
     setLoadError(null);
     setMode('edit');
     setStatus({ state: 'idle' });
@@ -55,32 +79,37 @@ export function useMechanism() {
 
   const switchMode = useCallback((next: AppMode) => {
     if (next === mode) return;
+    comparator.current = null;
     if (next === 'simulate') {
-      setStatus(toStatus(mechanism.startSimulation()));
+      report(mechanism.startSimulation());
     } else {
       mechanism.stopSimulation();
       setStatus({ state: 'idle' });
+      setComparison(null);
     }
     setMode(next);
     bump();
-  }, [mechanism, mode, bump]);
+  }, [mechanism, mode, bump, report]);
 
   /** Drives an actuator (simulation mode only) and re-solves. */
   const drive = useCallback((actuatorId: string, value: number) => {
     if (!mechanism.isSimulating) return;
-    setStatus(toStatus(mechanism.drive(actuatorId, value)));
+    report(mechanism.drive(actuatorId, value));
     bump();
-  }, [mechanism, bump]);
+  }, [mechanism, bump, report]);
 
   /** Moves a whole actuator group to a fraction of its travel (simulation mode only). */
   const driveGroup = useCallback((group: string, fraction: number) => {
     if (!mechanism.isSimulating) return;
-    setStatus(toStatus(mechanism.driveGroup(group, fraction)));
+    report(mechanism.driveGroup(group, fraction));
     bump();
-  }, [mechanism, bump]);
+  }, [mechanism, bump, report]);
 
   const dismissLoadError = useCallback(() => setLoadError(null), []);
   const reportLoadError = useCallback((message: string) => setLoadError(message), []);
 
-  return { mechanism, version, loadCount, mode, status, loadError, dismissLoadError, reportLoadError, onChange, load, switchMode, drive, driveGroup };
+  return {
+    mechanism, version, loadCount, mode, status, loadError, dismissLoadError, reportLoadError,
+    onChange, load, switchMode, drive, driveGroup, compareEnabled, toggleCompare, comparison,
+  };
 }

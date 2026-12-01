@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { KinematicSystem, Matrix4x4 } from '@wigglesolve/core';
+import type { KinematicSystem, Matrix4x4, MeshVisual } from '@wigglesolve/core';
 
 export const BODY_COLORS = ['#38bdf8', '#fb923c', '#4ade80', '#f472b6', '#a78bfa', '#facc15', '#34d399', '#f87171'];
 
@@ -24,4 +24,19 @@ export function boundsOf(system: KinematicSystem): THREE.Sphere {
   sphere.setFromPoints(points);
   sphere.radius = Math.max(sphere.radius, 0.25);
   return sphere;
+}
+
+// Geometry is built once per visual object, not on every render.
+const geometryCache = new WeakMap<MeshVisual, THREE.BufferGeometry>();
+
+export function geometryOf(visual: MeshVisual): THREE.BufferGeometry {
+  let geometry = geometryCache.get(visual);
+  if (!geometry) {
+    geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(visual.vertices, 3));
+    geometry.setIndex(visual.indices);
+    geometry.computeVertexNormals();
+    geometryCache.set(visual, geometry);
+  }
+  return geometry;
 }

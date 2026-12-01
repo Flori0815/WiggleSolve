@@ -267,6 +267,17 @@ fieldset { margin: 0; padding: 0; border: none; min-width: 0; }
 .drive-group summary { cursor: pointer; padding: 4px 0; }
 .drive-group .drive { margin: 6px 0 0; }
 
+
+.comparison .status { margin-bottom: 8px; }
+.comparison-table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); margin-bottom: 8px; }
+.comparison-table th, .comparison-table td { text-align: left; padding: 3px 4px; border-bottom: 1px solid var(--border); }
+.comparison-table thead th { color: var(--text-muted); font-weight: 500; }
+.comparison-table tbody th { color: var(--text-muted); font-weight: 400; }
+.comparison-deviation { display: flex; gap: 16px; margin-bottom: 6px; }
+.comparison-deviation strong { display: block; font-size: var(--text-lg); }
+.comparison details { margin-bottom: 6px; }
+.comparison summary { cursor: pointer; padding: 4px 0; }
+
 /* ── Live session ───────────────────────────────────────────────────────── */
 
 .live-session summary {

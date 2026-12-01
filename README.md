@@ -52,3 +52,5 @@ sliders; the solver re-closes all loops on every change.
 - [Development](docs/development.md)
 - [MCP server & templates](docs/mcp-server.md)
 - [High-lift & control surfaces](docs/high-lift-systems.md)
+- [Solver comparison](docs/solver-comparison.md)
+- [Third-party notices](docs/third-party-notices.md)
