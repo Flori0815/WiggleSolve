@@ -21,6 +21,23 @@ npm test           # core unit + integration tests
 In the web app, pick a demo, switch to **Simulate** and move the actuator
 sliders; the solver re-closes all loops on every change.
 
+## Python
+
+```bash
+pip install ./crates/wigglesolve-py      # or a wheel from the "Python wheels" workflow
+```
+
+```python
+import wigglesolve as ws
+
+m = ws.Mechanism.load("demos/dropped_hinge_flap.json")
+m.start_simulation()
+m.drive_to({"gra_1": 0.5, "gra_2": 0.5})
+print(m.joint_value("hinge_1_z"), m.node_position("flap_1_lug"))
+```
+
+See [docs/python.md](docs/python.md).
+
 ## Core concepts
 
 | Concept | Meaning |
@@ -36,9 +53,9 @@ sliders; the solver re-closes all loops on every change.
 
 | Path | Content |
 |---|---|
-| `crates/wigglesolve/` | Rust core (single implementation, being rolled out to Python and the web app) |
-| `core-js/` | `@wigglesolve/core` — the TypeScript engine |
-| `core-py/` | Python port of the engine |
+| `crates/wigglesolve/` | Rust core — the single engine implementation |
+| `crates/wigglesolve-py/` | Python package `wigglesolve` (PyO3 wheels for Linux and Windows, x86_64 and arm64) |
+| `core-js/` | `@wigglesolve/core` — the TypeScript engine (being replaced by the Rust core via WebAssembly) |
 | `tooling-ui/` | React + three.js web app |
 | `mcp-server/` | MCP server for agent-driven modelling |
 | `test-suite/` | Cross-language integration tests |
@@ -51,6 +68,7 @@ sliders; the solver re-closes all loops on every change.
 - [Architecture](docs/architecture.md)
 - [Definition format](docs/definition-format.md)
 - [Development](docs/development.md)
+- [Python package](docs/python.md)
 - [MCP server & templates](docs/mcp-server.md)
 - [High-lift & control surfaces](docs/high-lift-systems.md)
 - [Solver comparison](docs/solver-comparison.md)

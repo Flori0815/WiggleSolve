@@ -42,8 +42,8 @@ jobs:
       - name: JS integration tests
         run: npm test -w wigglesolve-integration-js
 
-      - name: Install Python test dependency
-        run: pip install pytest
+      - name: Install the Python package (native core) and pytest
+        run: pip install pytest ./crates/wigglesolve-py
 
       - name: Python unit and integration tests
         run: npm run test:py
