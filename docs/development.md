@@ -1,6 +1,6 @@
 # Development
 
-Requirements: Node 24, Python ≥ 3.10 with `pytest`.
+Requirements: Node 24, Python ≥ 3.10 with `pytest`, Rust ≥ 1.80 (stable).
 
 ```bash
 npm ci              # installs all workspaces
@@ -16,12 +16,16 @@ npm run dev         # web app on http://localhost:5173
 | `npm run test:py` | Python unit tests (`core-py/tests`) + Python integration tests (`test-suite/py`) |
 | `npm run build` | Builds core, web app and MCP server |
 | `npm run generate:demos -w @wigglesolve/core` | Regenerates demo files produced by parametric generators (a test fails if they are stale) |
+| `cargo test` | Rust core: unit tests, generators, reference solver and parity with the TypeScript core |
+| `cargo run --bin generate-demos` | Same demo files from the Rust generators (byte-identical; a Rust test fails if they are stale) |
+| `npx tsx scripts/parity-fixtures.ts` (in `core-js/`) | Re-freezes `crates/wigglesolve/tests/fixtures/parity.json` from the TypeScript core |
 
 ## Repository layout
 
 | Path | Content |
 |---|---|
 | `core-js/` | `@wigglesolve/core` — the engine (see [architecture.md](architecture.md)) |
+| `crates/wigglesolve/` | Rust core (replaces `core-js` and `core-py`, see [architecture.md](architecture.md#rust-core)) |
 | `core-py/` | Python port of the engine with its unit tests |
 | `tooling-ui/` | React web app |
 | `mcp-server/` | MCP server and live-session bridge ([mcp-server.md](mcp-server.md)) |
@@ -40,6 +44,7 @@ npm run dev         # web app on http://localhost:5173
 ## Continuous integration
 
 `.github/workflows/integration-tests.yml` runs on every pull request:
-type-check, lint, core coverage gate, JS integration tests, Python tests.
+type-check, lint, core coverage gate, JS integration tests, Python tests, and
+`cargo fmt --check`, `cargo clippy -D warnings` and `cargo test` for the Rust core.
 `deploy.yml` runs the same checks on `main` and publishes the web app to
 GitHub Pages.

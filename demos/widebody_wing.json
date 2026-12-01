@@ -1884,7 +1884,7 @@
         "id": "flaperon_actuator",
         "type": "prismatic",
         "axis": [1, 0, 0],
-        "limits": [-0.13412404697039126, 0.03906762476521597]
+        "limits": [-0.13412404697, 0.039067624765]
       },
       {
         "id": "flaperon_cylinder_rot",
@@ -1902,7 +1902,7 @@
         "id": "aileron_actuator",
         "type": "prismatic",
         "axis": [1, 0, 0],
-        "limits": [-0.054908586823267824, 0.04424326173995796]
+        "limits": [-0.054908586823, 0.04424326174]
       },
       {
         "id": "aileron_cylinder_rot",
@@ -1920,7 +1920,7 @@
         "id": "spoiler1_actuator",
         "type": "prismatic",
         "axis": [1, 0, 0],
-        "limits": [0, 0.18421176307937126]
+        "limits": [0, 0.184211763079]
       },
       {
         "id": "spoiler1_cylinder_rot",
@@ -1938,7 +1938,7 @@
         "id": "spoiler2_actuator",
         "type": "prismatic",
         "axis": [1, 0, 0],
-        "limits": [0, 0.1545922249885764]
+        "limits": [0, 0.154592224989]
       },
       {
         "id": "spoiler2_cylinder_rot",
@@ -1956,7 +1956,7 @@
         "id": "spoiler3_actuator",
         "type": "prismatic",
         "axis": [1, 0, 0],
-        "limits": [0, 0.11352320858083553]
+        "limits": [0, 0.113523208581]
       },
       {
         "id": "spoiler3_cylinder_rot",
@@ -1974,7 +1974,7 @@
         "id": "spoiler4_actuator",
         "type": "prismatic",
         "axis": [1, 0, 0],
-        "limits": [0, 0.10536906325310191]
+        "limits": [0, 0.105369063253]
       },
       {
         "id": "spoiler4_cylinder_rot",
@@ -1992,7 +1992,7 @@
         "id": "spoiler5_actuator",
         "type": "prismatic",
         "axis": [1, 0, 0],
-        "limits": [0, 0.0972149179253683]
+        "limits": [0, 0.097214917925]
       },
       {
         "id": "spoiler5_cylinder_rot",
@@ -2010,7 +2010,7 @@
         "id": "spoiler6_actuator",
         "type": "prismatic",
         "axis": [1, 0, 0],
-        "limits": [0, 0.08906077259763467]
+        "limits": [0, 0.089060772598]
       },
       {
         "id": "spoiler6_cylinder_rot",
@@ -2028,7 +2028,7 @@
         "id": "spoiler7_actuator",
         "type": "prismatic",
         "axis": [1, 0, 0],
-        "limits": [0, 0.08138628287741467]
+        "limits": [0, 0.081386282877]
       },
       {
         "id": "spoiler7_cylinder_rot",

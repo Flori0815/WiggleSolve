@@ -90,6 +90,30 @@ Feature parity between the cores:
 | Reference solver and comparison | ✓ | – |
 | Schema validation, serialisation, `Mechanism` | ✓ | – |
 
+## Rust core
+
+`crates/wigglesolve` is the single implementation that replaces both
+`core-js` and `core-py`: one engine in double precision, exposed to Python
+(PyO3 wheels) and to the web app and MCP server (WebAssembly).
+
+| Module | Content | TypeScript origin |
+|---|---|---|
+| `math` | `Vec3`, `Mat4` (column-major, f64), `Axis`, small dense linear algebra | `math/`, `solver/tree/mat.ts` |
+| `model` | `Joint`, `Node`, `Body`, `System` (forward kinematics, joint deltas, LookAt), `Snapshot` | `elements/`, `system/` |
+| `definition` | serde schema with `[path] message` validation, assembly, `build_system`, `serialize` | `definition/` |
+| `solver` | `align_node`, `close_loops`, conditions, `execute` | `solver/` |
+| `mechanism` | `Mechanism` facade: drive, groups, poses, simulation lifecycle, joint frames | `simulation/` |
+| `reference` | tree solver, bounded Levenberg–Marquardt, `SolverComparator` | `solver/tree/` |
+| `visual`, `compose`, `generators` | mesh builders, prefix/merge, flap, hinged surfaces, widebody wing | `visual/`, `definition/compose.ts`, `mechanisms/` |
+| `format` | JSON in the repository style (numbers as JavaScript writes them) | `formatDefinition` |
+
+Parity with the TypeScript core is checked in CI: `tests/parity.rs` drives
+every file in `demos/` and `definitions/` through a fixed scenario and
+compares convergence, mobility and all node positions of both solvers with
+`tests/fixtures/parity.json`, frozen from the TypeScript core. Today all
+mechanisms agree to within 7·10⁻⁵ m (single-precision noise of the TypeScript
+core on the 30 m wing) and generated demo files are byte-identical.
+
 ## Review findings and decisions
 
 The architecture review that introduced this structure found:

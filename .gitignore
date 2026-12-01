@@ -28,3 +28,6 @@ venv/
 # Never emit compiled JS next to the TypeScript sources
 core-js/src/**/*.js
 core-js/src/**/*.d.ts
+
+# Rust build output
+target/

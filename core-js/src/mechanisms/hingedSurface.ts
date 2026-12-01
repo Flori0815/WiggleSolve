@@ -100,7 +100,9 @@ function strokeRange(drive: LinearDrive, [lo, hi]: [number, number], sense: numb
   for (let i = 1; i < samples.length; i++) {
     if ((samples[i] > samples[i - 1]) !== increasing) throw new Error('Invalid hinged surface: actuator passes a toggle position within the deflection range');
   }
-  return [Math.min(samples[0], samples[40]), Math.max(samples[0], samples[40])];
+  // Rounded so that generated files do not depend on the last bit of the platform's maths library.
+  const r = (v: number) => Math.round(v * 1e12) / 1e12 || 0;
+  return [r(Math.min(samples[0], samples[40])), r(Math.max(samples[0], samples[40]))];
 }
 
 /** Generates a hinged surface with its drive as a complete mechanism definition. */

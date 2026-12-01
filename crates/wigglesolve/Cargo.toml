@@ -1,0 +1,14 @@
+[package]
+name = "wigglesolve"
+description = "WiggleSolve kinematics engine: rigid-body groups, explicit solving sequences and an independent reference solver"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+indexmap = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+serde_path_to_error = { workspace = true }
