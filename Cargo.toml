@@ -1,0 +1,20 @@
+[workspace]
+resolver = "2"
+members = ["crates/wigglesolve"]
+
+[workspace.package]
+version = "0.2.0"
+edition = "2021"
+license = "MIT"
+repository = "https://github.com/Flori0815/WiggleSolve"
+rust-version = "1.80"
+
+[workspace.dependencies]
+indexmap = { version = "2", features = ["serde"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+serde_path_to_error = "0.1"
+
+[profile.release]
+opt-level = 3
+lto = true

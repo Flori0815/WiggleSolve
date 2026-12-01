@@ -36,6 +36,7 @@ sliders; the solver re-closes all loops on every change.
 
 | Path | Content |
 |---|---|
+| `crates/wigglesolve/` | Rust core (single implementation, being rolled out to Python and the web app) |
 | `core-js/` | `@wigglesolve/core` — the TypeScript engine |
 | `core-py/` | Python port of the engine |
 | `tooling-ui/` | React + three.js web app |

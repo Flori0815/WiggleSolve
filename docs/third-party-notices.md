@@ -2,12 +2,13 @@
 
 ## SolidCraft
 
-Parts of `core-js/src/solver/tree/leastSquares.ts` (bounded
-Levenberg–Marquardt: `jacobian`, `least_squares`, `bounded_step`) are a
-TypeScript port of `crates/doc/src/joints.rs` of SolidCraft,
+Parts of `crates/wigglesolve/src/reference/least_squares.rs` and its
+TypeScript counterpart `core-js/src/solver/tree/leastSquares.ts` (bounded
+Levenberg–Marquardt: `jacobian`, `least_squares`, `bounded_step`) are
+adapted from `crates/doc/src/joints.rs` of SolidCraft,
 https://github.com/tangency-labs/solidcraft, commit
 `3076c9e04f8b317e12c4100e7cc1867662670a10`. The spanning-tree placement and
-loop grouping in `TreeSolver.ts` follow the same file's design. SolidCraft's
+loop grouping in `reference/tree.rs` / `TreeSolver.ts` follow the same file's design. SolidCraft's
 code is dual-licensed MIT OR Apache-2.0; it is used here under the MIT
 License. No SolidCraft brand material is used.
 
