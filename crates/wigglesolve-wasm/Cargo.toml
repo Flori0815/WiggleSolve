@@ -1,0 +1,22 @@
+[package]
+name = "wigglesolve-wasm"
+description = "WebAssembly bindings of the WiggleSolve kinematics engine (used through @wigglesolve/core)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+wasm-bindgen = "0.2"
+wigglesolve = { path = "../wigglesolve" }
+
+[package.metadata.wasm-pack.profile.release]
+# Size is fine without binaryen; keeps builds offline-capable and reproducible.
+wasm-opt = false

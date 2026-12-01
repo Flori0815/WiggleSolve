@@ -30,14 +30,30 @@ jobs:
       - name: Install Node dependencies
         run: npm ci
 
+      - name: Set up Rust (WebAssembly target)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - name: Cache
+        uses: Swatinem/rust-cache@v2
+
+      - name: Install wasm-pack
+        uses: taiki-e/install-action@v2
+        with:
+          tool: wasm-pack
+
+      - name: Build the WebAssembly core
+        run: npm run build:wasm
+
       - name: Type-check
         run: npm run typecheck
 
       - name: Lint
         run: npm run lint
 
-      - name: Core unit tests (100% coverage gate)
-        run: npm run test:coverage -w @wigglesolve/core
+      - name: Core wrapper tests (@wigglesolve/core)
+        run: npm test -w @wigglesolve/core
 
       - name: JS integration tests
         run: npm test -w wigglesolve-integration-js
@@ -69,5 +85,5 @@ jobs:
       - name: Clippy
         run: cargo clippy --workspace --all-targets -- -D warnings
 
-      - name: Tests (unit, generators, reference solver, parity with the TypeScript core)
+      - name: Tests (unit, generators, reference solver, parity fixtures)
         run: cargo test --workspace

@@ -1,122 +1,108 @@
 # Architecture
 
-WiggleSolve is a monorepo with one engine and several thin consumers.
-The rule is simple: **all kinematics, validation, I/O and simulation state live
-in the core; everything else only adapts it to a medium** (browser, MCP, tests).
+WiggleSolve is a monorepo with **one engine** and several thin consumers.
+All kinematics, validation, I/O and simulation state live in the Rust core;
+everything else only adapts it to a medium (browser, MCP, Python, tests).
 
 ```
-            ┌─────────────────────────────────────────────┐
-            │  @wigglesolve/core   (core-js/src)          │
-            │                                             │
-            │  math/        Matrix4x4, Vector3, axis      │
-            │  elements/    Node, RigidBody, Joint        │
-            │  system/      KinematicSystem, snapshot,    │
-            │               applyJointDelta               │
-            │  solver/      Executor, conditions, ops,    │
-            │               tree/ (reference solver)      │
-            │  definition/  schema, build, serialize,     │
-            │               assembly                      │
-            │  visual/      representation meshes         │
-            │  simulation/  Mechanism                     │
-            │  mechanisms/  generators: flaps, surfaces,  │
-            │               widebody wing                 │
-            └───────▲──────────────▲──────────────▲───────┘
-                    │              │              │
-        tooling-ui (React)   mcp-server (MCP)   test-suite/js
-
-            crates/wigglesolve (Rust core) ─► crates/wigglesolve-py (PyO3)
-                                                   ▲
-                                             test-suite/py  (same JSON fixtures)
+                    ┌──────────────────────────────────────────┐
+                    │  crates/wigglesolve   (Rust, f64)        │
+                    │  math · model · definition · solver ·    │
+                    │  mechanism · reference · visual ·        │
+                    │  compose · generators · format           │
+                    └─────────────▲───────────────▲────────────┘
+                                  │               │
+        crates/wigglesolve-wasm (wasm-bindgen)   crates/wigglesolve-py (PyO3, abi3)
+                                  │               │
+          packages/core = @wigglesolve/core       wigglesolve (Python wheels)
+          (TypeScript wrapper, Node + browser)     │
+            │            │            │            test-suite/py
+       tooling-ui    mcp-server   test-suite/js
 ```
 
-The TypeScript core is being replaced by the Rust core; the web app and the
-MCP server move to its WebAssembly build next (see [Rust core](#rust-core)).
+## Rust core
 
-## Layers inside the core
+| Module | Content |
+|---|---|
+| `math` | `Vec3`, `Mat4` (column-major), `Axis`, small dense linear algebra |
+| `model` | `Joint`, `Node`, `Body`, `System` (forward kinematics, joint deltas, LookAt), `Snapshot` |
+| `definition` | serde schema with `[path] message` validation, initial assembly, `build_system`, `serialize` ([definition-format.md](definition-format.md)) |
+| `solver` | Loops of `align_node` / `close_loops` operations until their conditions hold |
+| `mechanism` | `Mechanism` facade: drive (stepwise, 5 % of the travel), groups, poses, definition ↔ simulation lifecycle, joint frames |
+| `reference` | Independent tree solver with bounded Levenberg–Marquardt and `SolverComparator` ([solver-comparison.md](solver-comparison.md)) |
+| `visual`, `compose`, `generators` | Mesh builders, prefix/merge of definitions, flap / hinged-surface / widebody-wing generators ([high-lift-systems.md](high-lift-systems.md)) |
+| `format` | JSON in the repository style (numeric arrays on one line, numbers as JavaScript writes them) |
 
-| Layer | Responsibility | Depends on |
+Lower modules never use higher ones. `Mechanism::solve` never fails: it
+returns `{ converged, error?, jointsAtLimit }`, so a half-built definition
+cannot crash a front end (`tests/incomplete.rs`).
+
+Tests (`cargo test`): unit tests, generators (generated demo files must match
+`demos/` byte for byte), reference solver, robustness against incomplete
+definitions, and **parity** — `tests/parity.rs` drives every file in `demos/`
+and `definitions/` through a fixed scenario and compares convergence,
+mobility and all node positions of both solvers with
+`tests/fixtures/parity.json`, frozen from the former TypeScript core. All
+mechanisms agree to within 7·10⁻⁵ m (the single-precision noise of that core
+on the 30 m wing).
+
+## Bindings
+
+| Crate / package | Medium | Interface |
 |---|---|---|
-| `math` | SE(3) matrices (column-major), vectors, axis helpers | – |
-| `elements` | Nodes (frames), rigid bodies (node groups), joints (1-DOF) | math |
-| `system` | `KinematicSystem` registry, forward kinematics, LookAt alignment, body moves (`applyJointDelta`), state snapshots | elements |
-| `solver` | `Executor` runs loops of `align_node` / `close_loops` operations until their conditions hold; `tree/` is the independent reference solver used for comparison ([solver-comparison.md](solver-comparison.md)) | system |
-| `definition` | JSON interchange: zod schema, `parseDefinition`, `buildSystem`, `serializeDefinition`, initial assembly | system, solver |
-| `visual` | Representation meshes on bodies and mesh builders; never read by the solver | math, elements |
-| `mechanisms` | Parametric generators that emit definitions for a family of mechanisms (see [high-lift-systems.md](high-lift-systems.md)) | definition, math |
-| `simulation` | `Mechanism`: system + actuators + sequence; drive, solve, definition ↔ simulation lifecycle, editing helpers | all of the above |
+| `crates/wigglesolve-wasm` + `packages/core` (`@wigglesolve/core`) | Browser, Node | `wasm-bindgen`; structured data as JSON, per-frame state (body / node transforms, joint values) as `Float64Array`s. The TypeScript wrapper adds types, a `Mechanism` class with a cached `SystemView` snapshot, editing helpers on the definition, and `SolverComparator`. `npm run build:wasm` builds `wasm/node` (CommonJS) and `wasm/web` (ES module, `await init()`). |
+| `crates/wigglesolve-py` | Python | PyO3, one abi3 wheel per platform ([python.md](python.md)) |
 
-Lower layers never import higher ones.
-
-## The `Mechanism` facade
-
-`Mechanism` is the only object a UI needs:
+### The `Mechanism` in TypeScript
 
 ```ts
-const m = Mechanism.fromDefinition(json);   // validate + build + assemble
-m.startSimulation();                        // freeze the definition pose
-m.drive('j1', 0.4);                         // move actuator, re-solve → SolveResult
-m.stopSimulation();                         // back to the definition pose
-const json2 = m.toDefinition();             // export (explicit body placements)
+import { init, Mechanism } from '@wigglesolve/core';
+await init();                                   // browser only; no-op in Node
+const m = Mechanism.fromDefinition(json);       // validate + build (throws DefinitionError)
+m.definition.system.bodies[0].transform = …;     // edit the definition …
+m.refresh();                                    // … and rebuild (returns issues, keeps the last good build)
+m.startSimulation();                            // freeze the definition pose
+m.drive('j1', 0.4);                             // → SolveResult
+m.system.nodes.get('tip')!.absolute;            // snapshot for rendering
+m.stopSimulation();
+const json2 = m.toDefinition();                 // explicit body placements
+m.free();                                       // release WebAssembly memory
 ```
 
-`solve()` never throws; it returns `{ converged, error? }` so a half-built
-sequence cannot crash a front end.
+While not simulating, `definition` is the single source of truth: editors
+change it and call `refresh()`. While simulating, all state lives in the core.
 
 ## Consumers
 
-- **tooling-ui** — React + three.js. `useMechanism` owns the single `Mechanism`
-  and a `version` counter; components mutate the mechanism through its API and
-  call `onChange`. The UI consumes the core as TypeScript source (Vite alias)
-  for hot reload. Structure:
+- **tooling-ui** — React + three.js. `useMechanism` owns the `Mechanism` and a
+  `version` counter; editors change `mechanism.definition` and call
+  `onChange` (which rebuilds); simulate-mode panels drive through the core.
+  `main.tsx` awaits `init()` before the first render. Structure:
 
   | Folder | Content |
   |---|---|
   | `components/common` | Generic building blocks: `Section`, `Card`, fields, id input |
-  | `components/editor` | Edit-mode panels: bodies & nodes, actuators, solver loops |
-  | `components/simulation` | Simulate-mode drive panel |
-  | `components/viewport` | three.js scene: renderer, actuator gizmos, camera framing |
+  | `components/editor` | Edit-mode panels on the definition: bodies & nodes, actuators, solver loops |
+  | `components/simulation` | Simulate-mode panels: drives, poses, solver comparison |
+  | `components/viewport` | three.js scene: renderer, actuator gizmos, joint axes, reference overlay, camera framing |
   | `hooks`, `utils` | `useMechanism`, `useExpanded`, unit formatting |
 
-  The viewport only receives the system and derived `ActuatorView`s; it never
-  mutates the mechanism.
+  The viewport only receives the `SystemView` snapshot and derived
+  `ActuatorView`s; it never changes the mechanism.
 - **mcp-server** — MCP tools that edit a JSON session and validate/solve it via
-  the core. Consumes the compiled core (`core-js/dist`, CommonJS).
+  `@wigglesolve/core` (compiled wrapper + Node WebAssembly build).
 - **test-suite/js** — integration tests over `definitions/` and `demos/`.
-- **wigglesolve (Python)** — `crates/wigglesolve-py`, PyO3 bindings of the
-  Rust core with the full `Mechanism` API ([python.md](python.md));
-  **test-suite/py** runs the JSON fixtures against it.
-
-## Rust core
-
-`crates/wigglesolve` is the single engine implementation, in double
-precision. It replaced the former Python port (`core-py`) and is exposed to
-Python as PyO3 wheels; the web app and the MCP server follow via WebAssembly.
-
-| Module | Content | TypeScript origin |
-|---|---|---|
-| `math` | `Vec3`, `Mat4` (column-major, f64), `Axis`, small dense linear algebra | `math/`, `solver/tree/mat.ts` |
-| `model` | `Joint`, `Node`, `Body`, `System` (forward kinematics, joint deltas, LookAt), `Snapshot` | `elements/`, `system/` |
-| `definition` | serde schema with `[path] message` validation, assembly, `build_system`, `serialize` | `definition/` |
-| `solver` | `align_node`, `close_loops`, conditions, `execute` | `solver/` |
-| `mechanism` | `Mechanism` facade: drive, groups, poses, simulation lifecycle, joint frames | `simulation/` |
-| `reference` | tree solver, bounded Levenberg–Marquardt, `SolverComparator` | `solver/tree/` |
-| `visual`, `compose`, `generators` | mesh builders, prefix/merge, flap, hinged surfaces, widebody wing | `visual/`, `definition/compose.ts`, `mechanisms/` |
-| `format` | JSON in the repository style (numbers as JavaScript writes them) | `formatDefinition` |
-
-Parity with the TypeScript core is checked in CI: `tests/parity.rs` drives
-every file in `demos/` and `definitions/` through a fixed scenario and
-compares convergence, mobility and all node positions of both solvers with
-`tests/fixtures/parity.json`, frozen from the TypeScript core. Today all
-mechanisms agree to within 7·10⁻⁵ m (single-precision noise of the TypeScript
-core on the 30 m wing) and generated demo files are byte-identical.
+- **wigglesolve (Python)** — the PyO3 package; **test-suite/py** runs the JSON
+  fixtures against it.
 
 ## Review findings and decisions
 
-The architecture review that introduced this structure found:
+The first architecture review (on the former TypeScript core) found the
+following; the resolutions carried over into the Rust core:
 
 | Finding | Resolution |
 |---|---|
-| Definition → system loading was implemented three times (UI hook, MCP tool, JS test loader) plus once in Python tests | One loader per core: `definition/build.ts`, `wigglesolve/definition.py` |
+| Definition → system loading was implemented three times (UI hook, MCP tool, JS test loader) plus once in Python tests | One loader (`definition::build_system` in the Rust core) |
 | Actuator driving, snapshot/restore and the definition/simulation lifecycle lived in React hooks and `useEffect`s | Moved into `Mechanism` and `system/snapshot.ts` |
 | Actuator state duplicated in React state (`UIActuator`) next to the definition | Actuators are `ActuatorDef`s on the mechanism; drive values are owned by the mechanism |
 | The UI created joints during render and stored UI config on core operations | Joints are created by `Mechanism.addAlignStep`; the UI derives its view from the joint |
@@ -124,6 +110,7 @@ The architecture review that introduced this structure found:
 | Joint axes other than `+x/+y/+z` silently rotated about `+z` | `Matrix4x4.rotateAxis` (Rodrigues) used by `Joint.getTransformMatrix` |
 | Package named `core-js` (collides with the well-known npm polyfill) and marked `"type": "module"` while emitting CommonJS — the MCP server crashed on start | Renamed to `@wigglesolve/core`, CommonJS package |
 | UI `typecheck` script checked nothing (`tsc --noEmit` on a solution tsconfig) and the UI was not `strict` | `tsc -p tsconfig.app.json`, `strict: true` |
-| Core unit tests and Python unit tests were not run in CI | CI runs core coverage gate, both integration suites and both Python suites |
+| Core unit tests and Python unit tests were not run in CI | CI runs the Rust tests, the wrapper tests, both integration suites and the Python tests |
 | Unused code and boilerplate (`Link`, Vite template README/assets, `zod` in UI/MCP deps) | Removed |
 | Definitions could not be exported; body placement was implicit | `serializeDefinition` writes optional explicit `transform` per body |
+| Two engines (TypeScript and a Python port) had to be kept in step by hand, the Python port lacked validation, the `Mechanism` and the reference solver | One Rust core, compiled to WebAssembly and to a Python extension; the former TypeScript behaviour is frozen as golden parity data |

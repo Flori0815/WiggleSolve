@@ -1,4 +1,4 @@
-import { Node, RigidBody } from '@wigglesolve/core';
+import { getTranslation, IDENTITY_MAT16, withTranslation } from '@wigglesolve/core';
 import type { Mechanism } from '@wigglesolve/core';
 import { useState } from 'react';
 import { useExpanded } from '../../hooks/useExpanded';
@@ -11,55 +11,54 @@ import { VisualsEditor } from './VisualsEditor';
 
 type Props = { mechanism: Mechanism; onChange: () => void };
 
+/** Bodies with their nodes, and fixed points; edits the definition. */
 export const ElementsEditor = ({ mechanism, onChange }: Props) => {
-  const { system } = mechanism;
+  const { system: def } = mechanism.definition;
   const { isCollapsed, toggle, expand } = useExpanded();
   const [addingNodeTo, setAddingNodeTo] = useState<string | null>(null);
-  const nodeIds = [...system.nodes.keys()];
-  const globalNodes = [...system.nodes.values()].filter(n => !system.findBodyOfNode(n.id));
-  const bodies = [...system.bodies.values()];
+  const nodeIds = [...def.bodies.flatMap(b => b.nodes.map(n => n.id)), ...def.globalNodes.map(n => n.id)];
 
   const addNode = (id: string, bodyId?: string) => {
     const error = mechanism.validateNewId('node', id);
     if (error) return error;
-    system.addNode(new Node(id), bodyId);
-    system.updateForwardKinematics();
+    mechanism.addNode(id, bodyId);
     expand(id);
     onChange();
     return null;
   };
+  const removeNode = (id: string) => { mechanism.removeNode(id); onChange(); };
 
   return (
     <>
       <Section
         title="Bodies"
-        count={bodies.length}
+        count={def.bodies.length}
         addLabel="Add body"
         empty="A body groups nodes that move together as one rigid part."
         onAdd={id => {
           const error = mechanism.validateNewId('body', id);
           if (error) return error;
-          system.addBody(new RigidBody(id));
+          mechanism.addBody(id);
           expand(`body:${id}`);
           onChange();
           return null;
         }}
       >
-        {bodies.map(body => (
+        {def.bodies.map(body => (
           <Card
             key={body.id}
             accent="body"
             title={body.id}
-            subtitle={`${body.nodes.size} node${body.nodes.size === 1 ? '' : 's'}`}
+            subtitle={`${body.nodes.length} node${body.nodes.length === 1 ? '' : 's'}`}
             collapsed={isCollapsed(`body:${body.id}`)}
             onToggle={() => toggle(`body:${body.id}`)}
-            onDelete={() => { system.removeBody(body.id); onChange(); }}
+            onDelete={() => { mechanism.removeBody(body.id); onChange(); }}
             deleteLabel={`Delete body ${body.id} and its nodes`}
           >
             <Vec3Field
               label="Body origin (world)"
-              value={body.transform.getTranslation()}
-              onChange={([x, y, z]) => { body.transform = body.transform.clone().setTranslation(x, y, z); onChange(); }}
+              value={getTranslation(body.transform ?? IDENTITY_MAT16)}
+              onChange={p => { body.transform = withTranslation(body.transform ?? IDENTITY_MAT16, p); onChange(); }}
             />
             <VisualsEditor body={body} onChange={onChange} />
             <div className="subsection-header">
@@ -77,17 +76,17 @@ export const ElementsEditor = ({ mechanism, onChange }: Props) => {
                 }}
               />
             )}
-            {[...body.nodes.values()].map(node => (
+            {body.nodes.map(node => (
               <Card
                 key={node.id}
                 accent="node"
                 title={node.id}
                 collapsed={isCollapsed(node.id)}
                 onToggle={() => toggle(node.id)}
-                onDelete={() => { system.removeNode(node.id); onChange(); }}
+                onDelete={() => removeNode(node.id)}
                 deleteLabel={`Delete node ${node.id}`}
               >
-                <NodeEditor node={node} isGlobal={false} otherNodes={nodeIds.filter(id => id !== node.id)} onChange={onChange} />
+                <NodeEditor node={node} otherNodes={nodeIds.filter(id => id !== node.id)} onChange={onChange} />
               </Card>
             ))}
           </Card>
@@ -96,22 +95,22 @@ export const ElementsEditor = ({ mechanism, onChange }: Props) => {
 
       <Section
         title="Fixed points"
-        count={globalNodes.length}
+        count={def.globalNodes.length}
         addLabel="Add fixed point"
         empty="Fixed points are world-space frames, e.g. targets or ground anchors."
         onAdd={id => addNode(id)}
       >
-        {globalNodes.map(node => (
+        {def.globalNodes.map(node => (
           <Card
             key={node.id}
             accent="node"
             title={node.id}
             collapsed={isCollapsed(node.id)}
             onToggle={() => toggle(node.id)}
-            onDelete={() => { system.removeNode(node.id); onChange(); }}
+            onDelete={() => removeNode(node.id)}
             deleteLabel={`Delete fixed point ${node.id}`}
           >
-            <NodeEditor node={node} isGlobal otherNodes={nodeIds.filter(id => id !== node.id)} onChange={onChange} />
+            <NodeEditor node={node} otherNodes={nodeIds.filter(id => id !== node.id)} onChange={onChange} />
           </Card>
         ))}
       </Section>

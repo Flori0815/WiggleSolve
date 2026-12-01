@@ -1,14 +1,13 @@
 import { axisName, axisVector, conditionFromPairs, conditionPairs } from '@wigglesolve/core';
-import type { AlignNodeOperation, CloseLoopsOperation, Instruction, Mechanism } from '@wigglesolve/core';
+import type { AlignNodeOperation, CloseLoopsOperation, LoopDef, Mechanism, StepDef } from '@wigglesolve/core';
 import { useExpanded } from '../../hooks/useExpanded';
 import { Card } from '../common/Card';
 import { Section } from '../common/Section';
 import { AxisPicker, ChipSelect, JointTypePicker, NumberField, SelectField } from '../common/fields';
 
 type Props = { mechanism: Mechanism; onChange: () => void };
-type Loop = Extract<Instruction, { type: 'loop' }>;
-type Step = Extract<Instruction, { type: 'operation' }>;
-type AlignStep = Step & { operation: AlignNodeOperation };
+type Loop = LoopDef;
+type AlignStep = StepDef & { operation: AlignNodeOperation };
 
 type StepCardProps = {
   mechanism: Mechanism;
@@ -24,7 +23,7 @@ type StepCardProps = {
 
 const StepCard = ({ mechanism, step, loop, index, collapsed, onToggle, nodeIds, bodyIds, onChange }: StepCardProps) => {
   const op = step.operation;
-  const joint = mechanism.system.joints.get(op.jointId);
+  const joint = mechanism.definition.system.joints.find(j => j.id === op.jointId);
   return (
     <Card
       accent="step"
@@ -43,7 +42,7 @@ const StepCard = ({ mechanism, step, loop, index, collapsed, onToggle, nodeIds, 
       </div>
       <SelectField label="Pivot node" value={op.pivotNode} options={nodeIds} placeholder="Pivot…"
         onChange={v => { op.pivotNode = v; onChange(); }} />
-      {joint && joint.type !== 'fixed' ? (
+      {joint ? (
         <div className="row">
           <JointTypePicker value={joint.type} onChange={t => { joint.type = t; onChange(); }} />
           <AxisPicker value={axisName(joint.axis)} onChange={a => { joint.axis = axisVector(a); onChange(); }} />
@@ -91,9 +90,10 @@ const CloseLoopsCard = ({ op, collapsed, onToggle, onDelete }: CloseLoopsCardPro
 
 export const SequenceEditor = ({ mechanism, onChange }: Props) => {
   const { isCollapsed, toggle, expand } = useExpanded();
-  const nodeIds = [...mechanism.system.nodes.keys()];
-  const bodyIds = [...mechanism.system.bodies.keys()];
-  const loops = mechanism.sequence.filter((i): i is Loop => i.type === 'loop');
+  const { system } = mechanism.definition;
+  const nodeIds = [...system.bodies.flatMap(b => b.nodes.map(n => n.id)), ...system.globalNodes.map(n => n.id)];
+  const bodyIds = system.bodies.map(b => b.id);
+  const loops = mechanism.sequence;
 
   return (
     <Section
@@ -101,10 +101,9 @@ export const SequenceEditor = ({ mechanism, onChange }: Props) => {
       count={loops.length}
       addLabel="Add loop"
       empty="A loop repeats its align steps until two nodes meet. Use it to close constraints such as a strut reaching its lug."
-      onAddDirect={() => { mechanism.addLoop(); expand(`loop:${mechanism.sequence.length - 1}`); onChange(); }}
+      onAddDirect={() => { mechanism.addLoop(); expand(`loop:${loops.length - 1}`); onChange(); }}
     >
-      {mechanism.sequence.map((instr, i) => {
-        if (instr.type !== 'loop') return null;
+      {loops.map((instr, i) => {
         const { condition } = instr;
         const pairs = conditionPairs(condition);
         const setPairs = (next: Array<[string, string]>) => { instr.condition = conditionFromPairs(next, condition.threshold); onChange(); };
@@ -118,7 +117,7 @@ export const SequenceEditor = ({ mechanism, onChange }: Props) => {
               : `until ${pairs.length} node pairs meet`}
             collapsed={isCollapsed(`loop:${i}`)}
             onToggle={() => toggle(`loop:${i}`)}
-            onDelete={() => { mechanism.sequence.splice(i, 1); onChange(); }}
+            onDelete={() => { loops.splice(i, 1); onChange(); }}
             deleteLabel={`Delete loop ${i + 1}`}
           >
             {pairs.map(([a, b], k) => (
@@ -149,7 +148,7 @@ export const SequenceEditor = ({ mechanism, onChange }: Props) => {
               }}>+ Add align step</button>
             </div>
             {instr.steps.length === 0 && <p className="empty-state">No steps yet.</p>}
-            {instr.steps.map((step, j) => step.type === 'operation' && (step.operation.type === 'close_loops' ? (
+            {instr.steps.map((step, j) => (step.operation.type === 'close_loops' ? (
               <CloseLoopsCard
                 key={`step-${i}-${j}`}
                 op={step.operation}

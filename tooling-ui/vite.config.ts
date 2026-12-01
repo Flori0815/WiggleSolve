@@ -8,8 +8,9 @@ export default defineConfig(({ command }) => ({
   base: command === 'serve' ? '/' : '/WiggleSolve/',
   resolve: {
     alias: {
-      // Consume the core as source so edits hot-reload without a separate build.
-      '@wigglesolve/core': resolve(__dirname, '../core-js/src/index.ts'),
+      // The core: TypeScript wrapper over the WebAssembly build of the Rust engine
+      // (npm run build:wasm). Consumed as source so wrapper edits hot-reload.
+      '@wigglesolve/core': resolve(__dirname, '../packages/core/src/web.ts'),
       '@demos':            resolve(__dirname, '../demos'),
       '@definitions':      resolve(__dirname, '../definitions'),
     },

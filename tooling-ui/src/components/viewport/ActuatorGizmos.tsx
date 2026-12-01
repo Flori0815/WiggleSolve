@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { AxisName, KinematicSystem } from '@wigglesolve/core';
+import type { AxisName, SystemView } from '@wigglesolve/core';
 import { formatValue } from '../../utils/format';
 
 import { Label } from './Label';
@@ -16,7 +16,7 @@ export type ActuatorView = {
 };
 
 /** Gizmos are drawn in the pivot node's frame, where the actuator axis is defined. */
-type Props = { system: KinematicSystem; pose: PoseView; actuators: ActuatorView[]; size: number; showLabels: boolean };
+type Props = { system: SystemView; pose: PoseView; actuators: ActuatorView[]; size: number; showLabels: boolean };
 
 const AXIS_DIR: Record<AxisName, THREE.Vector3> = {
   x: new THREE.Vector3(1, 0, 0),

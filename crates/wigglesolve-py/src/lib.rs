@@ -323,7 +323,7 @@ impl PySolverComparator {
 
     /// Solves the reference and compares it with the mechanism's current pose.
     /// Returns a dict: verdict, tolerance, allowedDeviation, wiggle, tree,
-    /// maxDeviation, rmsDeviation, bodies, nodes.
+    /// maxDeviation, rmsDeviation, bodies, solution {bodies, nodes}.
     fn update(&mut self, py: Python<'_>, mechanism: PyRef<'_, PyMechanism>, result: PyRef<'_, PySolveResult>) -> PyResult<Py<PyAny>> {
         let c = self.c.update(&mechanism.m, result.inner());
         to_py(py, &serde_json::to_value(c).expect("serialisable"))

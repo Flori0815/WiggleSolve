@@ -1,10 +1,10 @@
-import { buildSystem, Mechanism, safeParseDefinition } from '@wigglesolve/core';
-import type { KinematicSystem } from '@wigglesolve/core';
+import { getTranslation, Mechanism, safeParseDefinition } from '@wigglesolve/core';
+import type { SystemView } from '@wigglesolve/core';
 import { session } from '../session';
 import { err, ok } from './result';
 
-function nodePositions(system: KinematicSystem): Record<string, [number, number, number]> {
-  return Object.fromEntries([...system.nodes].map(([id, n]) => [id, n.absoluteTransform.getTranslation()]));
+function nodePositions(system: SystemView): Record<string, [number, number, number]> {
+  return Object.fromEntries([...system.nodes].map(([id, n]) => [id, getTranslation(n.absolute)]));
 }
 
 export function handleValidateDefinition() {
@@ -26,17 +26,24 @@ export function handleTestSolve(args: { target_position?: [number, number, numbe
     }
   }
 
-  const mechanism = new Mechanism();
-  mechanism.load(definition);
-  const { converged, error } = mechanism.solve();
-  if (error) return err(`Solve failed: ${error}`);
-  const jointValues = Object.fromEntries([...mechanism.system.joints].map(([id, j]) => [id, j.value]));
-
-  return ok(JSON.stringify({ converged, jointValues, nodePositions: nodePositions(mechanism.system) }, null, 2));
+  const mechanism = Mechanism.fromDefinition(definition);
+  try {
+    const { converged, error } = mechanism.solve();
+    if (error) return err(`Solve failed: ${error}`);
+    const jointValues = Object.fromEntries([...mechanism.system.joints].map(([id, j]) => [id, j.value]));
+    return ok(JSON.stringify({ converged, jointValues, nodePositions: nodePositions(mechanism.system) }, null, 2));
+  } finally {
+    mechanism.free();
+  }
 }
 
 export function handleListNodePositions() {
   const result = safeParseDefinition(session.getDefinition());
   if (!result.success) return err('Definition is not yet valid.');
-  return ok(JSON.stringify(nodePositions(buildSystem(result.definition)), null, 2));
+  const mechanism = Mechanism.fromDefinition(result.definition);
+  try {
+    return ok(JSON.stringify(nodePositions(mechanism.system), null, 2));
+  } finally {
+    mechanism.free();
+  }
 }

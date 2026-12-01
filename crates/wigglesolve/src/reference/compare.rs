@@ -53,7 +53,14 @@ pub struct SolverComparison {
     pub rms_deviation: f64,
     /// Bodies sorted by deviation, largest first.
     pub bodies: Vec<BodyDeviation>,
-    /// World position of every node in the reference solution, for display.
+    /// The reference solution, for display.
+    pub solution: Solution,
+}
+
+/// Reference pose: world transform of every body (column-major) and position of every node.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct Solution {
+    pub bodies: IndexMap<String, [f64; 16]>,
     pub nodes: IndexMap<String, [f64; 3]>,
 }
 
@@ -108,7 +115,7 @@ impl SolverComparator {
                 *e = e.max(d);
             }
         }
-        let TreeSolution { converged, iterations, residual, mobility, amplification, .. } = solution;
+        let TreeSolution { converged, iterations, residual, mobility, amplification, .. } = solution.clone();
         let allowed_deviation = f64::max(1e-4, 2.0 * self.tolerance * amplification.max(1.0));
         let verdict = if wiggle.converged != converged {
             ComparisonVerdict::Convergence
@@ -132,7 +139,10 @@ impl SolverComparator {
             max_deviation: max,
             rms_deviation: if count > 0 { (sum_sq / count as f64).sqrt() } else { 0.0 },
             bodies,
-            nodes: solution.nodes.iter().map(|(k, v)| (k.clone(), v.to_array())).collect(),
+            solution: Solution {
+                bodies: solution.bodies.iter().map(|(k, m)| (k.clone(), m.0)).collect(),
+                nodes: solution.nodes.iter().map(|(k, v)| (k.clone(), v.to_array())).collect(),
+            },
         }
     }
 }

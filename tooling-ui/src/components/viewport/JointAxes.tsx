@@ -1,9 +1,9 @@
 import * as THREE from 'three';
-import type { JointFrame, KinematicSystem } from '@wigglesolve/core';
+import type { JointFrame, SystemView } from '@wigglesolve/core';
 import { Label } from './Label';
 import type { PoseView } from './scene';
 
-type Props = { system: KinematicSystem; pose: PoseView; frames: JointFrame[]; size: number; showLabels: boolean };
+type Props = { system: SystemView; pose: PoseView; frames: JointFrame[]; size: number; showLabels: boolean };
 
 const COLOR = { revolute: '#f59e0b', prismatic: '#22d3ee' } as const;
 

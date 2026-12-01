@@ -1,33 +1,41 @@
 # Development
 
-Requirements: Node 24, Python ≥ 3.10 with `pytest`, Rust ≥ 1.80 (stable).
+Requirements: Node 24, Rust ≥ 1.80 (stable) with the `wasm32-unknown-unknown`
+target and [wasm-pack](https://rustwasm.github.io/wasm-pack/), Python ≥ 3.10
+with `pytest`.
 
 ```bash
-npm ci              # installs all workspaces
-npm run dev         # web app on http://localhost:5173
+rustup target add wasm32-unknown-unknown
+cargo install wasm-pack      # or a prebuilt binary
+npm ci                       # installs all workspaces
+npm run build:wasm           # builds the WebAssembly core (Node + browser)
+npm run dev                  # web app on http://localhost:5173
 ```
+
+Re-run `npm run build:wasm` after changing Rust code that the web app, the
+MCP server or the JS tests use.
 
 | Command | What it does |
 |---|---|
+| `cargo test` | Rust core: unit tests, generators, reference solver, robustness, parity fixtures |
+| `cargo clippy --workspace --all-targets -- -D warnings`, `cargo fmt --all` | Lint and format all crates |
+| `cargo run --bin generate-demos` | Regenerates the demo files produced by the parametric generators (a test fails if they are stale) |
+| `npm run build:wasm` | Builds `crates/wigglesolve-wasm` into `packages/core/wasm/{node,web}` |
 | `npm run typecheck` | Type-checks every workspace |
-| `npm run lint` | ESLint for core, UI and MCP server |
-| `npm test` | Core unit tests + JS integration tests |
-| `npm run test:coverage -w @wigglesolve/core` | Core unit tests with the 100 % coverage gate used by CI |
-| `npm run build:py` | Builds and installs the Python package from `crates/wigglesolve-py` (needs Rust) |
-| `npm run test:py` | Python API tests (`crates/wigglesolve-py/tests`) + Python integration tests (`test-suite/py`) against the installed package |
-| `npm run build` | Builds core, web app and MCP server |
-| `npm run generate:demos -w @wigglesolve/core` | Regenerates demo files produced by parametric generators (a test fails if they are stale) |
-| `cargo test` | Rust core: unit tests, generators, reference solver and parity with the TypeScript core |
-| `cargo run --bin generate-demos` | Same demo files from the Rust generators (byte-identical; a Rust test fails if they are stale) |
-| `npx tsx scripts/parity-fixtures.ts` (in `core-js/`) | Re-freezes `crates/wigglesolve/tests/fixtures/parity.json` from the TypeScript core |
+| `npm run lint` | ESLint for the core wrapper, UI and MCP server |
+| `npm test` | Wrapper tests (`packages/core`) + JS integration tests |
+| `npm run build:py` | Builds and installs the Python package from `crates/wigglesolve-py` |
+| `npm run test:py` | Python API tests + Python integration tests (`test-suite/py`) against the installed package |
+| `npm run build` | Builds core (WebAssembly + wrapper), web app and MCP server |
 
 ## Repository layout
 
 | Path | Content |
 |---|---|
-| `core-js/` | `@wigglesolve/core` — the engine (see [architecture.md](architecture.md)) |
-| `crates/wigglesolve/` | Rust core (see [architecture.md](architecture.md#rust-core)) |
+| `crates/wigglesolve/` | Rust core — the engine ([architecture.md](architecture.md)) |
+| `crates/wigglesolve-wasm/` | WebAssembly bindings |
 | `crates/wigglesolve-py/` | Python bindings and package ([python.md](python.md)) |
+| `packages/core/` | `@wigglesolve/core` — TypeScript wrapper over the WebAssembly build |
 | `tooling-ui/` | React web app |
 | `mcp-server/` | MCP server and live-session bridge ([mcp-server.md](mcp-server.md)) |
 | `test-suite/` | Cross-language integration tests over the JSON fixtures |
@@ -36,19 +44,21 @@ npm run dev         # web app on http://localhost:5173
 
 ## Conventions
 
-- Kinematic logic goes into the core, never into a consumer.
-- Every core change keeps 100 % statement/line/function coverage.
-- Engine features are implemented once, in `crates/wigglesolve`; bindings only
-  convert types.
+- Kinematic logic goes into the Rust core, never into a binding or consumer;
+  bindings only convert types.
+- Every engine change comes with Rust tests; behaviour changes that move node
+  positions show up in the parity test and need a deliberate fixture update.
 - Documentation lives in `docs/`; the repository root holds only `README.md`.
 
 ## Continuous integration
 
 `.github/workflows/integration-tests.yml` runs on every pull request:
-type-check, lint, core coverage gate, JS integration tests, Python tests, and
-`cargo fmt --check`, `cargo clippy -D warnings` and `cargo test` for the Rust core.
+
+- `checks`: builds the WebAssembly core, then type-check, lint, wrapper tests,
+  JS integration tests, Python package build and Python tests;
+- `rust`: `cargo fmt --check`, `cargo clippy -D warnings`, `cargo test`.
+
 `python-wheels.yml` builds the wheels for Linux and Windows (x86_64, arm64)
 and tests each on a native runner of its architecture; on tags `v*` and on
-demand as well.
-`deploy.yml` runs the same checks on `main` and publishes the web app to
-GitHub Pages.
+demand as well. `deploy.yml` runs the checks on `main` and publishes the web
+app to GitHub Pages.

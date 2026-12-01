@@ -1,14 +1,14 @@
 import * as THREE from 'three';
-import type { RigidBody } from '@wigglesolve/core';
+import type { MeshVisual } from '@wigglesolve/core';
 import { geometryOf } from './scene';
 
-type Props = { body: RigidBody; matrix: THREE.Matrix4; color: string };
+type Props = { visuals: MeshVisual[]; matrix: THREE.Matrix4; color: string };
 
 /** Renders a body's representation meshes in its current pose. */
-export const MeshVisuals = ({ body, matrix, color }: Props) => {
+export const MeshVisuals = ({ visuals, matrix, color }: Props) => {
   return (
     <group matrix={matrix} matrixAutoUpdate={false}>
-      {body.visuals.map((visual, i) => {
+      {visuals.map((visual, i) => {
         const opacity = visual.opacity ?? 1;
         return (
           <mesh key={i} geometry={geometryOf(visual)}>

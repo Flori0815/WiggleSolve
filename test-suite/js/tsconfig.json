@@ -9,7 +9,7 @@
     "types": ["jest", "node"],
     "baseUrl": ".",
     "paths": {
-      "@wigglesolve/core": ["../../core-js/src/index.ts"]
+      "@wigglesolve/core": ["../../packages/core/src/node.ts"]
     }
   },
   "include": ["./**/*.ts"]

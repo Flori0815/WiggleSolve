@@ -1,5 +1,5 @@
 import * as fs from 'fs';
-import { Mechanism } from '@wigglesolve/core';
+import { getTranslation, Mechanism } from '@wigglesolve/core';
 
 export interface SolveResult {
   converged: boolean;
@@ -16,6 +16,6 @@ export function loadAndRun(definitionPath: string): SolveResult {
   return {
     converged,
     jointValues: Object.fromEntries([...joints].map(([id, j]) => [id, j.value])),
-    nodePositions: Object.fromEntries([...nodes].map(([id, n]) => [id, n.absoluteTransform.getTranslation()])),
+    nodePositions: Object.fromEntries([...nodes].map(([id, n]) => [id, getTranslation(n.absolute)])),
   };
 }

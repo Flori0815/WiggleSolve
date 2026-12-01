@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import type * as THREE from 'three';
 import { Canvas } from '@react-three/fiber';
 import { Grid, OrbitControls } from '@react-three/drei';
-import type { JointFrame, KinematicSystem, SolverComparison } from '@wigglesolve/core';
+import type { JointFrame, SystemView, SolverComparison } from '@wigglesolve/core';
 import { ActuatorGizmos } from './ActuatorGizmos';
 import type { ActuatorView } from './ActuatorGizmos';
 import { CameraRig } from './CameraRig';
@@ -12,7 +12,7 @@ import { ReferenceGhost } from './ReferenceGhost';
 import { boundsOf, solutionPose, systemPose } from './scene';
 
 type Props = {
-  system: KinematicSystem;
+  system: SystemView;
   actuators: ActuatorView[];
   joints: JointFrame[];
   /** Reference solver solution, if computed. */
