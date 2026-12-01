@@ -1,10 +1,11 @@
 import * as THREE from 'three';
 import type { KinematicSystem } from '@wigglesolve/core';
-import { BODY_COLORS, positionOf } from './scene';
+import { BODY_COLORS, originOf } from './scene';
+import type { PoseView } from './scene';
 import { Label } from './Label';
 import { MeshVisuals } from './MeshVisuals';
 
-type Props = { system: KinematicSystem; size: number; showLabels: boolean; showNodeLabels: boolean; showFrames: boolean };
+type Props = { system: KinematicSystem; pose: PoseView; size: number; showLabels: boolean; showNodeLabels: boolean; showFrames: boolean };
 
 const Y_UP = new THREE.Vector3(0, 1, 0);
 
@@ -12,27 +13,27 @@ const Y_UP = new THREE.Vector3(0, 1, 0);
  * Bodies with meshes are drawn as their meshes; all others as rods between
  * their nodes. Nodes are spheres (anchors are cubes).
  */
-export const MechanismRenderer = ({ system, size, showLabels, showNodeLabels, showFrames }: Props) => {
+export const MechanismRenderer = ({ system, pose, size, showLabels, showNodeLabels, showFrames }: Props) => {
   const rod = size * 0.012;
   const items: React.ReactNode[] = [];
 
   [...system.bodies.values()].forEach((body, index) => {
     const color = BODY_COLORS[index % BODY_COLORS.length];
     if (body.visuals.length > 0) {
-      items.push(<MeshVisuals key={`mesh-${body.id}`} body={body} color={color} />);
+      items.push(<MeshVisuals key={`mesh-${body.id}`} body={body} matrix={pose.body(body.id)} color={color} />);
       if (showLabels) {
         const anchor = body.nodes.values().next().value;
         items.push(
-          <group key={`label-${body.id}`} position={positionOf(anchor ? anchor.absoluteTransform : body.transform)}>
+          <group key={`label-${body.id}`} position={originOf(anchor ? pose.node(anchor.id) : pose.body(body.id))}>
             <Label color={color} offset="above">{body.id}</Label>
           </group>,
         );
       }
       return;
     }
-    const points = [...body.nodes.values()].map(n => positionOf(n.absoluteTransform));
+    const points = [...body.nodes.values()].map(n => originOf(pose.node(n.id)));
     // Single-node bodies are drawn from the body origin (their pivot) to the node.
-    if (points.length === 1) points.unshift(positionOf(body.transform));
+    if (points.length === 1) points.unshift(originOf(pose.body(body.id)));
 
     const segments: Array<[THREE.Vector3, THREE.Vector3]> = [];
     for (let i = 0; i < points.length; i++) {
@@ -68,7 +69,7 @@ export const MechanismRenderer = ({ system, size, showLabels, showNodeLabels, sh
   // Node markers shrink as models grow so they never hide the geometry.
   const r = size * 0.02 / Math.max(1, Math.sqrt(system.nodes.size / 10));
   system.nodes.forEach(node => {
-    const matrix = new THREE.Matrix4().fromArray(Array.from(node.absoluteTransform.elements));
+    const matrix = pose.node(node.id);
     items.push(
       <group key={`node-${node.id}`} matrix={matrix} matrixAutoUpdate={false}>
         <mesh>

@@ -1,12 +1,17 @@
 import type { ComparisonVerdict, SolverComparison } from '@wigglesolve/core';
+import type { SolverMode } from '../../hooks/useMechanism';
 
 type Props = {
-  enabled: boolean;
-  onToggle: (on: boolean) => void;
-  showGhost: boolean;
-  onToggleGhost: (on: boolean) => void;
+  mode: SolverMode;
+  onMode: (mode: SolverMode) => void;
   comparison: SolverComparison | null;
 };
+
+const MODES: Array<{ id: SolverMode; label: string; hint: string }> = [
+  { id: 'wiggle', label: 'WiggleSolve', hint: 'The solving sequence of the definition.' },
+  { id: 'reference', label: 'Reference', hint: 'Independent tree + Levenberg–Marquardt solver (ported from SolidCraft); the viewport shows its pose.' },
+  { id: 'both', label: 'Both', hint: 'Both solvers; the reference pose is overlaid in cyan and the deviation shown below.' },
+];
 
 const VERDICT: Record<ComparisonVerdict, { text: string; tone: 'converged' | 'timeout' | 'error' }> = {
   agree: { text: 'Both solvers agree', tone: 'converged' },
@@ -24,23 +29,21 @@ function length(v: number): string {
   return `${v.toFixed(3)} m`;
 }
 
-/** Side-by-side result of WiggleSolve and the independent reference solver. */
-export const ComparisonPanel = ({ enabled, onToggle, showGhost, onToggleGhost, comparison: c }: Props) => (
+/** Solver choice and, with both solvers, their side-by-side result and deviation. */
+export const ComparisonPanel = ({ mode, onMode, comparison: c }: Props) => (
   <section className="section comparison">
     <header className="section-header">
-      <h3>Solver comparison</h3>
-      <label className="checkbox-field">
-        <input type="checkbox" checked={enabled} onChange={e => onToggle(e.target.checked)} />
-        Compare
-      </label>
+      <h3>Solver</h3>
     </header>
-    {!enabled && (
-      <p className="field-hint">
-        Solve every pose a second time with an independent reference solver (spanning tree + bounded
-        Levenberg–Marquardt, ported from SolidCraft) and show both results and their deviation.
-      </p>
-    )}
-    {enabled && c && (
+    <div className="segmented small" role="radiogroup" aria-label="Solver">
+      {MODES.map(m => (
+        <button key={m.id} role="radio" aria-checked={mode === m.id} className={mode === m.id ? 'active' : ''} onClick={() => onMode(m.id)}>
+          {m.label}
+        </button>
+      ))}
+    </div>
+    <p className="field-hint">{MODES.find(m => m.id === mode)!.hint}</p>
+    {mode === 'both' && c && (
       <>
         <div className={`status status-${VERDICT[c.verdict].tone}`} role="status">{VERDICT[c.verdict].text}</div>
         <table className="comparison-table">
@@ -73,10 +76,6 @@ export const ComparisonPanel = ({ enabled, onToggle, showGhost, onToggleGhost, c
             </ul>
           </details>
         )}
-        <label className="checkbox-field">
-          <input type="checkbox" checked={showGhost} onChange={e => onToggleGhost(e.target.checked)} />
-          Show reference pose in the viewport
-        </label>
       </>
     )}
   </section>

@@ -67,11 +67,12 @@ verdict from both solvers, and none is flagged `differ`.
 
 ## In the web app
 
-In Simulate mode, tick **Compare** in the *Solver comparison* panel. It
-shows both results (loops closed, method, largest gap, mobility), the verdict,
-the maximum and RMS node deviation, the deviation the tolerances allow and
-the bodies that deviate most.
-**Show reference pose** overlays the reference solution in cyan: meshes as
-wireframes, other bodies as rods, nodes as dots and a line from each node to
-its reference position. Comparing costs a second solve per change (a few to
-a few hundred milliseconds for the wing), so it is off by default.
+In Simulate mode, the *Solver* control selects **WiggleSolve**, **Reference**
+(the viewport shows the reference solver's pose) or **Both** (WiggleSolve
+solid, the reference pose overlaid in cyan: meshes as wireframes, other
+bodies as rods, nodes as dots and a line from each node to its reference
+position, plus the comparison table: both results, verdict, maximum / RMS /
+allowed deviation and the worst bodies). The reference solver is built from
+the reference pose when the simulation starts, so it never starts from
+WiggleSolve's solution. It costs a second solve per change (a few to a few
+hundred milliseconds for the wing).

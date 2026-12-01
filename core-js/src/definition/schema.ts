@@ -112,6 +112,12 @@ export const LoopDefSchema = z.object({
   steps: z.array(StepDefSchema),
 });
 
+/** A named set of actuator values (actuator id → value). */
+export const PoseDefSchema = z.object({
+  name: z.string(),
+  values: z.record(z.string(), z.number()),
+});
+
 export const MechanismDefinitionSchema = z.object({
   name: z.string(),
   description: z.string(),
@@ -122,6 +128,8 @@ export const MechanismDefinitionSchema = z.object({
   }),
   actuators: z.array(ActuatorDefSchema),
   sequence: z.array(LoopDefSchema),
+  /** Saved poses to drive to in simulation. */
+  poses: z.array(PoseDefSchema).optional(),
 });
 
 export type NodeDef = z.infer<typeof NodeDefSchema>;
@@ -131,6 +139,7 @@ export type JointDef = z.infer<typeof JointDefSchema>;
 export type ActuatorDef = z.infer<typeof ActuatorDefSchema>;
 export type StepDef = z.infer<typeof StepDefSchema>;
 export type LoopDef = z.infer<typeof LoopDefSchema>;
+export type PoseDef = z.infer<typeof PoseDefSchema>;
 /** Parsed definition (defaults applied). */
 export type MechanismDefinition = z.infer<typeof MechanismDefinitionSchema>;
 /** Raw definition as written in JSON (optional fields may be missing). */

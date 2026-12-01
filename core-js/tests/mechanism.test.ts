@@ -217,3 +217,45 @@ describe('stepwise driving', () => {
     expect(m.getActuatorValue('j1')).toBeGreaterThan(-2);
   });
 });
+
+describe('poses', () => {
+  test('capture, blend, rename, remove and persist', () => {
+    const m = Mechanism.fromDefinition(demo('three_link_arm.json'));
+    m.sequence = [];
+    m.startSimulation();
+    m.drive('j1', 1);
+    m.drive('j2', -0.5);
+    expect(m.capturePose()).toEqual({ name: 'Pose 1', values: { j1: 1, j2: -0.5, j3: 0 } });
+    m.drive('j1', 0.2);
+    expect(m.capturePose('Folded').name).toBe('Folded');
+    m.drive('j3', 0.4);
+    expect(m.capturePose('Folded').values.j3).toBe(0.4);
+    expect(m.poses.map(p => p.name)).toEqual(['Pose 1', 'Folded']);
+
+    // Halfway from the neutral pose to "Pose 1": every actuator moves together.
+    expect(m.blendPoses(Mechanism.NEUTRAL_POSE, 'Pose 1', 0.5)).toEqual({ converged: true });
+    expect(m.getActuatorValue('j1')).toBeCloseTo(0.5);
+    expect(m.getActuatorValue('j2')).toBeCloseTo(-0.25);
+    m.blendPoses('Pose 1', 'Folded', 2);
+    expect(m.getActuatorValue('j3')).toBeCloseTo(0.4);
+    expect(m.poseValues('unknown').get('j1')).toBe(0);
+
+    expect(m.renamePose('Pose 1', 'Reach')).toBe(true);
+    expect(m.renamePose('Reach', 'Folded')).toBe(false);
+    expect(m.renamePose('Reach', Mechanism.NEUTRAL_POSE)).toBe(false);
+    expect(m.renamePose('Reach', ' ')).toBe(false);
+    expect(m.renamePose('missing', 'x')).toBe(false);
+
+    const copy = Mechanism.fromDefinition(JSON.parse(JSON.stringify(m.toDefinition())));
+    expect(copy.poses).toEqual(m.poses);
+    m.removePose('Reach');
+    m.removePose('Folded');
+    expect(m.toDefinition()).not.toHaveProperty('poses');
+    m.drive('j1', 0);
+    expect(m.capturePose().name).toBe('Pose 1');
+    // Default names skip names already in use.
+    m.removePose('Pose 1');
+    m.capturePose('Pose 2');
+    expect(m.capturePose().name).toBe('Pose 3');
+  });
+});

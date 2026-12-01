@@ -42,13 +42,29 @@ the travel), as a real drive would, so closed loops stay on their branch. **Rese
 The status banner reports whether all loops closed, did not converge, or
 could not run (e.g. a loop references a missing node).
 
-### Solver comparison
+### Solver
 
-Tick **Compare** to solve every pose a second time with the independent
-reference solver and see both results, a verdict (agree / differ / not
-unique / …), the maximum and RMS deviation and the bodies that deviate most.
-**Show reference pose** overlays the reference solution in cyan. See
-[solver-comparison.md](solver-comparison.md).
+Choose which solver drives the view:
+
+| Solver | View |
+|---|---|
+| WiggleSolve | the definition's solving sequence (default) |
+| Reference | the independent reference solver (tree + Levenberg–Marquardt, ported from SolidCraft); the viewport, gizmos and joint axes show its pose |
+| Both | WiggleSolve solid, the reference pose overlaid in cyan, plus both results, a verdict (agree / differ / not unique / …), maximum, RMS and allowed deviation and the bodies that deviate most |
+
+WiggleSolve keeps running in every mode because it holds the drive state, so
+switching back is always consistent. The reference solver starts from the
+reference pose when the simulation starts and follows every move on its own.
+See [solver-comparison.md](solver-comparison.md).
+
+### Poses
+
+**+ Save current pose** stores every actuator value under a name (editable in
+place). The transition control then moves **all actuators with one slider**
+from one pose to another — *Neutral* is every actuator at 0. **▶ Play** runs
+the transition in two seconds, **⇄** swaps the poses. Large moves are followed
+in small steps, so closed loops stay on their branch. Poses are part of the
+definition: **Save** writes them, **Open…** restores them.
 
 ## Viewport
 

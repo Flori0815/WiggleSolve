@@ -36,6 +36,15 @@ describe('prefixDefinition', () => {
   });
 });
 
+describe('poses in composition', () => {
+  test('are prefixed with their actuators and combined by name when merged', () => {
+    const withPose = (): MechanismDefinition => ({ ...sample(), poses: [{ name: 'Up', values: { a: 1 } }] });
+    const merged = mergeDefinitions('m', '', [prefixDefinition(withPose(), 'p_'), prefixDefinition(withPose(), 'q_')]);
+    expect(merged.poses).toEqual([{ name: 'Up', values: { p_a: 1, q_a: 1 } }]);
+    expect(mergeDefinitions('m', '', [prefixDefinition(sample(), 'p_')])).not.toHaveProperty('poses');
+  });
+});
+
 describe('mergeDefinitions', () => {
   test('concatenates parts', () => {
     const merged = mergeDefinitions('m', 'd', [prefixDefinition(sample(), 'a_'), prefixDefinition(sample(), 'b_')]);
