@@ -1,5 +1,5 @@
 /** Small helpers for authoring column-major 4×4 matrices in definitions. */
-import type { AxisName, Condition, Mat16, Vec3 } from './types';
+import type { AxisName, Condition, Mat16, Vec3 } from './types.js';
 
 export const IDENTITY_MAT16: readonly number[] = Object.freeze([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
 

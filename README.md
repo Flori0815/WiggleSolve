@@ -29,7 +29,7 @@ sliders; the solver re-closes all loops on every change.
 ## Python
 
 ```bash
-pip install ./crates/wigglesolve-py      # or a wheel from the "Python wheels" workflow
+pip install ./crates/wigglesolve-py      # or a prebuilt wheel, see docs/downloads.md
 ```
 
 ```python
@@ -41,7 +41,9 @@ m.drive_to({"gra_1": 0.5, "gra_2": 0.5})
 print(m.joint_value("hinge_1_z"), m.node_position("flap_1_lug"))
 ```
 
-See [docs/python.md](docs/python.md).
+See [docs/python.md](docs/python.md). Prebuilt wheels (Linux, Windows; x86_64,
+arm64) and the WebAssembly package for JavaScript (one build for every
+architecture) are listed in [docs/downloads.md](docs/downloads.md).
 
 ## Core concepts
 
@@ -74,6 +76,7 @@ See [docs/python.md](docs/python.md).
 - [Definition format](docs/definition-format.md)
 - [Development](docs/development.md)
 - [Python package](docs/python.md)
+- [Downloads (wheels, WebAssembly)](docs/downloads.md)
 - [MCP server & templates](docs/mcp-server.md)
 - [High-lift & control surfaces](docs/high-lift-systems.md)
 - [Solver comparison](docs/solver-comparison.md)

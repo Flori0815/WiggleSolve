@@ -1,0 +1,186 @@
+name: Builds
+
+# Downloadable builds of the core:
+# - Python: abi3 wheels (CPython ≥ 3.10) for Linux and Windows on x86_64 and
+#   arm64, each tested on a native runner of its architecture, plus an sdist;
+# - WebAssembly: the npm package @wigglesolve/core (Node + browser) and a zip
+#   for browsers without a bundler — one build for every architecture.
+# Every run keeps them as workflow artifacts; a tag v<version> publishes them
+# as a GitHub Release.
+on:
+  pull_request:
+    branches: ["main"]
+    paths:
+      - "crates/**"
+      - "Cargo.*"
+      - "packages/core/**"
+      - "test-suite/py/**"
+      - ".github/workflows/builds.yml"
+  push:
+    branches: ["main"]
+    paths:
+      - "crates/**"
+      - "Cargo.*"
+      - "packages/core/**"
+      - "test-suite/py/**"
+      - ".github/workflows/builds.yml"
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  wheels:
+    name: build ${{ matrix.platform }}-${{ matrix.target }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { platform: linux, target: x86_64, runner: ubuntu-latest, manylinux: "2014" }
+          - { platform: linux, target: aarch64, runner: ubuntu-latest, manylinux: "2014" }
+          - { platform: windows, target: x86_64, runner: windows-latest }
+          - { platform: windows, target: aarch64, runner: windows-latest }
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build wheel
+        uses: PyO3/maturin-action@v1
+        with:
+          target: ${{ matrix.target }}
+          manylinux: ${{ matrix.manylinux || 'off' }}
+          args: --release --out dist -m crates/wigglesolve-py/Cargo.toml
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wheel-${{ matrix.platform }}-${{ matrix.target }}
+          path: dist/*.whl
+
+  sdist:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build source distribution
+        uses: PyO3/maturin-action@v1
+        with:
+          command: sdist
+          args: --out dist -m crates/wigglesolve-py/Cargo.toml
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sdist
+          path: dist/*.tar.gz
+
+  test-wheels:
+    name: test ${{ matrix.platform }}-${{ matrix.target }} (Python ${{ matrix.python }})
+    needs: wheels
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { platform: linux, target: x86_64, runner: ubuntu-latest, python: "3.10" }
+          - { platform: linux, target: x86_64, runner: ubuntu-latest, python: "3.13" }
+          - { platform: linux, target: aarch64, runner: ubuntu-24.04-arm, python: "3.12" }
+          - { platform: windows, target: x86_64, runner: windows-latest, python: "3.10" }
+          - { platform: windows, target: x86_64, runner: windows-latest, python: "3.13" }
+          - { platform: windows, target: aarch64, runner: windows-11-arm, python: "3.12" }
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: wheel-${{ matrix.platform }}-${{ matrix.target }}
+          path: dist
+
+      - name: Install wheel
+        run: python -m pip install --no-index --find-links dist wigglesolve && python -m pip install pytest
+
+      - name: Tests
+        run: python -m pytest -q crates/wigglesolve-py/tests test-suite/py
+
+  wasm:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Set up Rust (WebAssembly target)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Install wasm-pack
+        uses: taiki-e/install-action@v2
+        with:
+          tool: wasm-pack
+
+      - name: Build @wigglesolve/core (WebAssembly + wrapper)
+        run: npm ci && npm run build -w @wigglesolve/core && npm test -w @wigglesolve/core
+
+      - name: Package
+        run: |
+          version=$(node -p "require('./packages/core/package.json').version")
+          mkdir -p dist stage/wigglesolve-web
+          npm pack -w @wigglesolve/core --pack-destination dist
+          # Browser build without a bundler: ES modules + the .wasm, layout as in the package.
+          cp -r packages/core/dist-web LICENSE stage/wigglesolve-web/
+          mkdir -p stage/wigglesolve-web/wasm && cp -r packages/core/wasm/web stage/wigglesolve-web/wasm/
+          (cd stage && zip -qr "../dist/wigglesolve-web-$version.zip" wigglesolve-web)
+          ls -l dist
+
+      - name: Smoke test the npm package
+        run: |
+          mkdir -p "$RUNNER_TEMP/consumer" && cd "$RUNNER_TEMP/consumer"
+          npm init -y > /dev/null && npm install "$GITHUB_WORKSPACE"/dist/wigglesolve-core-*.tgz
+          node -e "
+            const ws = require('@wigglesolve/core');
+            const m = ws.Mechanism.fromDefinition(require('fs').readFileSync('$GITHUB_WORKSPACE/demos/dropped_hinge_flap.json', 'utf8'));
+            m.startSimulation();
+            if (!m.drive('gra_1', 0.5).converged) process.exit(1);
+            console.log('ok', ws.coreVersion());
+          "
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wasm
+          path: dist/*
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [test-wheels, sdist, wasm]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Tag matches the package version
+        run: |
+          version=$(node -p "require('./packages/core/package.json').version")
+          cargo_version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
+          test "v$version" = "$GITHUB_REF_NAME" && test "$version" = "$cargo_version" \
+            || { echo "Tag $GITHUB_REF_NAME does not match package $version / crates $cargo_version"; exit 1; }
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+          generate_release_notes: true

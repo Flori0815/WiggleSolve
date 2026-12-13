@@ -1,13 +1,13 @@
 /** Everything both entry points (`node.ts`, `web.ts`) export. */
-import { wasm } from './backend';
-import type { Mat16, MechanismDefinition, MeshVisual } from './types';
+import { wasm } from './backend.js';
+import type { Mat16, MechanismDefinition, MeshVisual } from './types.js';
 
 export type MeshStyle = Pick<MeshVisual, 'color' | 'opacity'>;
 
-export * from './types';
-export * from './matrix';
-export { DefinitionError, Mechanism, SolverComparator } from './mechanism';
-export type { BodyView, ElementKind, JointView, NodeView, SystemView } from './mechanism';
+export * from './types.js';
+export * from './matrix.js';
+export { DefinitionError, Mechanism, SolverComparator } from './mechanism.js';
+export type { BodyView, ElementKind, JointView, NodeView, SystemView } from './mechanism.js';
 
 /** Validation issues (`[path] message`); empty when the definition is valid. */
 export function validateDefinition(input: unknown): string[] {

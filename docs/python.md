@@ -10,7 +10,7 @@ per platform serves every CPython ≥ 3.10.
 |---|---|
 | From source (needs Rust ≥ 1.80) | `pip install ./crates/wigglesolve-py` (or `npm run build:py`) |
 | Development build into a virtualenv | `pip install maturin && maturin develop --release -m crates/wigglesolve-py/Cargo.toml` |
-| Prebuilt wheel | download the `wheel-<platform>-<arch>` artifact of the *Python wheels* workflow, then `pip install wigglesolve --no-index --find-links <dir>` |
+| Prebuilt wheel | from a GitHub Release or the *Builds* workflow ([downloads.md](downloads.md)), then `pip install wigglesolve --no-index --find-links <dir>` |
 
 Wheels built and tested by CI:
 

@@ -4,7 +4,7 @@ import tseslint from 'typescript-eslint'
 
 export default tseslint.config(
   {
-    ignores: ['dist', 'wasm', 'node_modules', 'jest.config.js', 'eslint.config.mjs', 'scripts'],
+    ignores: ['dist', 'dist-web', 'wasm', 'node_modules', 'jest.config.js', 'eslint.config.mjs', 'scripts'],
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,

@@ -3,12 +3,41 @@
   "version": "0.2.0",
   "description": "WiggleSolve kinematics engine for JavaScript: the Rust core compiled to WebAssembly, with a typed wrapper",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Flori0815/WiggleSolve.git",
+    "directory": "packages/core"
+  },
+  "keywords": [
+    "kinematics",
+    "mechanism",
+    "solver",
+    "webassembly"
+  ],
   "main": "dist/node.js",
   "types": "dist/node.d.ts",
-  "browser": "src/web.ts",
+  "exports": {
+    ".": {
+      "browser": {
+        "types": "./dist-web/web.d.ts",
+        "default": "./dist-web/web.js"
+      },
+      "default": {
+        "types": "./dist/node.d.ts",
+        "default": "./dist/node.js"
+      }
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "dist-web",
+    "wasm",
+    "src"
+  ],
   "scripts": {
     "build:wasm": "node scripts/build-wasm.mjs",
-    "build:ts": "tsc -p tsconfig.build.json",
+    "build:ts": "tsc -p tsconfig.build.json && tsc -p tsconfig.web.json",
     "build": "npm run build:wasm && npm run build:ts",
     "test": "jest",
     "lint": "eslint .",
@@ -24,10 +53,5 @@
     "ts-jest": "^29.4.11",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.62.0"
-  },
-  "files": [
-    "dist",
-    "src",
-    "wasm"
-  ]
+  }
 }

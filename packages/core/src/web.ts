@@ -1,9 +1,9 @@
 /** Browser entry point: `await init()` once before using the core. */
-import { setBackend } from './backend';
-import type { WasmModule } from './backend';
+import { setBackend } from './backend.js';
+import type { WasmModule } from './backend.js';
 import load, * as module from '../wasm/web/wigglesolve_wasm.js';
 
-export * from './api';
+export * from './api.js';
 
 let ready: Promise<void> | null = null;
 

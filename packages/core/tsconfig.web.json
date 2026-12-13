@@ -1,0 +1,14 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "module": "ES2022",
+    "moduleResolution": "bundler",
+    "outDir": "./dist-web",
+    "rootDir": "./src",
+    "declaration": true,
+    "noEmitOnError": true,
+    "types": []
+  },
+  "include": ["src/**/*"],
+  "exclude": ["src/node.ts"]
+}
