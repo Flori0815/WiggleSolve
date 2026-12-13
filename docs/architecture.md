@@ -50,7 +50,7 @@ on the 30 m wing).
 
 | Crate / package | Medium | Interface |
 |---|---|---|
-| `crates/wigglesolve-wasm` + `packages/core` (`@wigglesolve/core`) | Browser, Node | `wasm-bindgen`; structured data as JSON, per-frame state (body / node transforms, joint values) as `Float64Array`s. The TypeScript wrapper adds types, a `Mechanism` class with a cached `SystemView` snapshot, editing helpers on the definition, and `SolverComparator`. `npm run build:wasm` builds `wasm/node` (CommonJS) and `wasm/web` (ES module, `await init()`). |
+| `crates/wigglesolve-wasm` + `packages/core` (`@wigglesolve/core`) | Browser, Node | `wasm-bindgen`; structured data as JSON, per-frame state (body / node transforms, joint values) as `Float64Array`s. The TypeScript wrapper adds types, a `Mechanism` class with a cached `SystemView` snapshot, editing helpers on the definition, and `SolverComparator`. `npm run build:wasm` builds `wasm/node` (CommonJS) and `wasm/web` (ES module, `await init()`); the wrapper compiles to `dist/` (Node) and `dist-web/` (browser), selected by the package's `exports`. |
 | `crates/wigglesolve-py` | Python | PyO3, one abi3 wheel per platform ([python.md](python.md)) |
 
 ### The `Mechanism` in TypeScript

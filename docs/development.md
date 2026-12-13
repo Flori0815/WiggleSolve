@@ -21,6 +21,7 @@ MCP server or the JS tests use.
 | `cargo clippy --workspace --all-targets -- -D warnings`, `cargo fmt --all` | Lint and format all crates |
 | `cargo run --bin generate-demos` | Regenerates the demo files produced by the parametric generators (a test fails if they are stale) |
 | `npm run build:wasm` | Builds `crates/wigglesolve-wasm` into `packages/core/wasm/{node,web}` |
+| `npm run build -w @wigglesolve/core`, then `npm pack -w @wigglesolve/core` | The npm package as released (`dist/` CommonJS for Node, `dist-web/` ES modules for browsers) |
 | `npm run typecheck` | Type-checks every workspace |
 | `npm run lint` | ESLint for the core wrapper, UI and MCP server |
 | `npm test` | Wrapper tests (`packages/core`) + JS integration tests |
@@ -58,7 +59,9 @@ MCP server or the JS tests use.
   JS integration tests, Python package build and Python tests;
 - `rust`: `cargo fmt --check`, `cargo clippy -D warnings`, `cargo test`.
 
-`python-wheels.yml` builds the wheels for Linux and Windows (x86_64, arm64)
-and tests each on a native runner of its architecture; on tags `v*` and on
-demand as well. `deploy.yml` runs the checks on `main` and publishes the web
+`builds.yml` builds the downloadable files — Python wheels for Linux and
+Windows (x86_64, arm64, each tested on a native runner of its architecture),
+the sdist, the npm package and the browser zip — on pull requests and pushes
+to `main` that touch the core, and publishes them as a GitHub Release on tags
+`v*` ([downloads.md](downloads.md)). `deploy.yml` runs the checks on `main` and publishes the web
 app to GitHub Pages.

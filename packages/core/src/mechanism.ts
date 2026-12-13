@@ -1,10 +1,10 @@
-import { parseCoreError, wasm } from './backend';
-import type { WasmComparatorHandle, WasmMechanismHandle } from './backend';
-import { axisVector, IDENTITY_MAT16 } from './matrix';
+import { parseCoreError, wasm } from './backend.js';
+import type { WasmComparatorHandle, WasmMechanismHandle } from './backend.js';
+import { axisVector, IDENTITY_MAT16 } from './matrix.js';
 import type {
   ActuatorDef, BodyDef, GlobalNodeDef, JointFrame, JointType, LoopDef, Mat16, MechanismDefinition, MeshVisual,
   NodeDef, PoseDef, SolveResult, SolverComparison, Vec3,
-} from './types';
+} from './types.js';
 
 /** Thrown for invalid definitions; `issues` are `[path] message` lines. */
 export class DefinitionError extends Error {
